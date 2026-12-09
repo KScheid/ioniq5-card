@@ -1,60 +1,78 @@
 /* Ioniq 5 Card — built file, edit src/ioniq5-card.js instead. Icons: Material Design Icons (Apache-2.0). */
 /*
- * Ioniq 5 Card — a compact, Bubble Card–style status card for the
- * Hyundai / Kia Connect (kia_uvo) Home Assistant integration.
+ * Ioniq 5 Card — a compact, Bubble Card–style status card for Hyundai / Kia EVs in
+ * Home Assistant. Works with either integration:
+ *   - Hyundai / Kia Connect (kia_uvo)                    — most regions
+ *   - Kia / Hyundai / Genesis US (ha_kia_hyundai)       — US-registered cars
  *
  *   type: custom:ioniq5-card
  *
- * Every option is optional. Entities are discovered automatically from the
- * kia_uvo integration; anything your account does not expose is simply hidden.
+ * Every option is optional. Entities are discovered automatically; anything your
+ * account does not expose is simply hidden.
  */
 
-const IONIQ5_CARD_VERSION = '1.1.0';
+const IONIQ5_CARD_VERSION = '1.2.0';
 
-const ICONS = {"lightningBolt":"M11 15H6L13 1V9H18L11 23V15Z","lock":"M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z","lockOpenVariant":"M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z","carDoor":"M19,14H16V16H19V14M22,21H3V11L11,3H21A1,1 0 0,1 22,4V21M11.83,5L5.83,11H20V5H11.83Z","carBack":"M6,11L7,7H17L18,11M18.92,6C18.71,5.4 18.14,5 17.5,5H6.5C5.86,5 5.29,5.4 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V18H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6M7,16H5V14H7V16M19,16H17V14H19V16M14,16H10V14H14V16Z","fan":"M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z","thermometer":"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z","carBattery":"M4,3V6H1V20H23V6H20V3H14V6H10V3H4M3,8H21V18H3V8M15,10V12H13V14H15V16H17V14H19V12H17V10H15M5,12V14H11V12H5Z","carTireAlert":"M11,13H13V15H11V13M11,5H13V11H11V5M17,4.76C18.86,6.19 20,8.61 20,11C20,14 18.33,16.64 15.86,18H8.14C5.67,16.64 4,14 4,11C4,8.61 5.09,6.17 7,4.76V2H5V3.86C3.15,5.68 2,8.2 2,11C2,13.8 3.15,16.32 5,18.14V22H7V20H9V22H11V20H13V22H15V20H17V22H19V18.14C20.85,16.32 22,13.8 22,11C22,8.2 20.85,5.68 19,3.86V2H17V4.76Z","counter":"M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,6V18H11V6H4M20,18V6H18.76C19,6.54 18.95,7.07 18.95,7.13C18.88,7.8 18.41,8.5 18.24,8.75L15.91,11.3L19.23,11.28L19.24,12.5L14.04,12.47L14,11.47C14,11.47 17.05,8.24 17.2,7.95C17.34,7.67 17.91,6 16.5,6C15.27,6.05 15.41,7.3 15.41,7.3L13.87,7.31C13.87,7.31 13.88,6.65 14.25,6H13V18H15.58L15.57,17.14L16.54,17.13C16.54,17.13 17.45,16.97 17.46,16.08C17.5,15.08 16.65,15.08 16.5,15.08C16.37,15.08 15.43,15.13 15.43,15.95H13.91C13.91,15.95 13.95,13.89 16.5,13.89C19.1,13.89 18.96,15.91 18.96,15.91C18.96,15.91 19,17.16 17.85,17.63L18.37,18H20M8.92,16H7.42V10.2L5.62,10.76V9.53L8.76,8.41H8.92V16Z","heartPulse":"M7.5,4A5.5,5.5 0 0,0 2,9.5C2,10 2.09,10.5 2.22,11H6.3L7.57,7.63C7.87,6.83 9.05,6.75 9.43,7.63L11.5,13L12.09,11.58C12.22,11.25 12.57,11 13,11H21.78C21.91,10.5 22,10 22,9.5A5.5,5.5 0 0,0 16.5,4C14.64,4 13,4.93 12,6.34C11,4.93 9.36,4 7.5,4V4M3,12.5A1,1 0 0,0 2,13.5A1,1 0 0,0 3,14.5H5.44L11,20C12,20.9 12,20.9 13,20L18.56,14.5H21A1,1 0 0,0 22,13.5A1,1 0 0,0 21,12.5H13.4L12.47,14.8C12.07,15.81 10.92,15.67 10.55,14.83L8.5,9.5L7.54,11.83C7.39,12.21 7.05,12.5 6.6,12.5H3Z","mapMarker":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z","evPlugCcs1":"M7.5 20C7.5 20.8 6.8 21.5 6 21.5S4.5 20.8 4.5 20 5.2 18.5 6 18.5 7.5 19.2 7.5 20M18 18.5C17.2 18.5 16.5 19.2 16.5 20S17.2 21.5 18 21.5 19.5 20.8 19.5 20 18.8 18.5 18 18.5M22 20C22 22.2 20.2 24 18 24H6C3.8 24 2 22.2 2 20S3.8 16 6 16H6.3C4.3 14.4 3 11.8 3 9C3 4 7 0 12 0S21 4 21 9C21 11.8 19.7 14.4 17.7 16H18C20.2 16 22 17.8 22 20M12 16C15.9 16 19 12.9 19 9S15.9 2 12 2 5 5.1 5 9 8.1 16 12 16M20 20C20 18.9 19.1 18 18 18H6C4.9 18 4 18.9 4 20S4.9 22 6 22H18C19.1 22 20 21.1 20 20M12.9 6.3C12.9 5.3 13.7 4.5 14.7 4.5S16.5 5.3 16.5 6.3 15.7 8.1 14.7 8.1 12.9 7.3 12.9 6.3M7.5 6.3C7.5 5.3 8.3 4.5 9.3 4.5S11.1 5.3 11.1 6.3 10.3 8.1 9.3 8.1 7.5 7.3 7.5 6.3M9.3 10.2C9.3 10.8 8.8 11.3 8.2 11.3C7.6 11.3 7.1 10.8 7.1 10.2S7.5 9 8.1 9C8.8 9 9.3 9.6 9.3 10.2M13.8 12.7C13.8 13.7 13 14.5 12 14.5S10.2 13.7 10.2 12.7 11 10.9 12 10.9 13.8 11.7 13.8 12.7M17 10.2C17 10.8 16.5 11.3 15.9 11.3C15.3 11.3 14.8 10.8 14.8 10.2S15.2 9 15.9 9C16.5 9 17 9.6 17 10.2","keyAlert":"M4 6.5C4 4 6 2 8.5 2S13 4 13 6.5C13 8.46 11.75 10.13 10 10.74V15H13V18H10V22H7V10.74C5.25 10.13 4 8.46 4 6.5M7 6.5C7 7.33 7.67 8 8.5 8S10 7.33 10 6.5 9.33 5 8.5 5 7 5.67 7 6.5M18 7H20V13H18M18 17H20V15H18","alertCircle":"M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z","snowflake":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","wiperWash":"M13,6C13,5.7 13.1,4.6 13.8,3.8L12,2.4L10.2,3.9C10.9,4.6 11,5.7 11,6C4.7,6.4 2,11 2,11L9,18C9,18 9.7,16.7 11,16.2V18.3C10.4,18.6 10,19.3 10,20A2,2 0 0,0 12,22A2,2 0 0,0 14,20C14,19.3 13.6,18.6 13,18.3V16.2C14.3,16.7 15,18 15,18L22,11C22,11 19.3,6.5 13,6M11,14.1C10.2,14.3 9.5,14.6 8.9,15.1L4.7,10.9C5.8,9.8 7.8,8.3 11,8.1V14.1M15.1,15.1C14.5,14.7 13.8,14.3 13,14.1V8.1C16.2,8.4 18.2,9.8 19.3,10.9L15.1,15.1M18,1.3L17.3,3.2C16.6,2.9 15.5,2.9 14.7,3.2L14,1.3C15.2,0.9 16.8,0.9 18,1.3M21,6H19C19,6 19,4.7 18.2,3.9L19.7,2.6C21,4 21,5.9 21,6M4.2,2.6L5.7,3.9C5,4.7 5,6 5,6H3C3,5.9 3,4 4.2,2.6M10,1.3L9.3,3.2C8.6,2.9 7.5,2.9 6.7,3.2L6,1.3C7.2,0.9 8.8,0.9 10,1.3Z","carBrakeAlert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19C8.14,19 5,15.86 5,12C5,8.14 8.14,5 12,5C15.86,5 19,8.14 19,12C19,15.86 15.86,19 12,19M20.5,20.5C22.66,18.31 24,15.31 24,12C24,8.69 22.66,5.69 20.5,3.5L19.42,4.58C21.32,6.5 22.5,9.11 22.5,12C22.5,14.9 21.32,17.5 19.42,19.42L20.5,20.5M4.58,19.42C2.68,17.5 1.5,14.9 1.5,12C1.5,9.11 2.68,6.5 4.58,4.58L3.5,3.5C1.34,5.69 0,8.69 0,12C0,15.31 1.34,18.31 3.5,20.5L4.58,19.42Z","evStation":"M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7.03 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14A2,2 0 0,0 15,12H14V5A2,2 0 0,0 12,3H6A2,2 0 0,0 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M8,18V13.5H6L10,6V11H12L8,18Z","steering":"M13,19.92C14.8,19.7 16.35,18.95 17.65,17.65C18.95,16.35 19.7,14.8 19.92,13H16.92C16.7,14 16.24,14.84 15.54,15.54C14.84,16.24 14,16.7 13,16.92V19.92M10,8H14L17,11H19.92C19.67,9.05 18.79,7.38 17.27,6C15.76,4.66 14,4 12,4C10,4 8.24,4.66 6.73,6C5.21,7.38 4.33,9.05 4.08,11H7L10,8M11,19.92V16.92C10,16.7 9.16,16.24 8.46,15.54C7.76,14.84 7.3,14 7.08,13H4.08C4.3,14.77 5.05,16.3 6.35,17.6C7.65,18.9 9.2,19.67 11,19.92M12,2C14.75,2 17.1,3 19.05,4.95C21,6.9 22,9.25 22,12C22,14.75 21,17.1 19.05,19.05C17.1,21 14.75,22 12,22C9.25,22 6.9,21 4.95,19.05C3,17.1 2,14.75 2,12C2,9.25 3,6.9 4.95,4.95C6.9,3 9.25,2 12,2Z","carElectric":"M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z","batteryCharging":"M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.66C6,21.4 6.6,22 7.33,22H16.66C17.4,22 18,21.4 18,20.67V5.33C18,4.6 17.4,4 16.67,4M11,20V14.5H9L13,7V12.5H15","battery":"M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z","powerPlug":"M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z","carDefrostFront":"M15,23C14.7,23 14.5,22.9 14.3,22.7C13.9,22.3 14,21.7 14.4,21.3V21.3C14.9,20.9 16.1,19.5 16.1,18.4C16.1,17.8 15.7,17.2 15.3,16.5C14.8,15.7 14.1,14.7 14.1,13.5C14.1,11.2 15.4,10.3 15.6,10.2C16.1,9.9 16.7,10.1 17,10.5C17.3,11 17.1,11.6 16.7,11.9V11.9C16.7,11.9 16.2,12.3 16.2,13.5C16.2,14.1 16.6,14.7 17,15.4C17.5,16.2 18.2,17.2 18.2,18.4C18.2,20.6 16.1,22.6 15.9,22.8C15.5,22.9 15.2,23 15,23M11.7,22.7C11.9,22.5 14,20.5 14,18.3C14,17.1 13.4,16.1 12.8,15.3C12.4,14.6 12,14 12,13.4C12,12.2 12.5,11.8 12.5,11.8V11.8C13,11.5 13.1,10.9 12.8,10.4C12.5,9.9 11.9,9.8 11.4,10.1C11.2,10.2 9.9,11.1 9.9,13.4C9.9,14.6 10.5,15.6 11.1,16.4C11.5,17.1 11.9,17.7 11.9,18.3C11.9,19.4 10.7,20.8 10.2,21.2V21.2C9.8,21.6 9.8,22.2 10.1,22.6C10.3,22.8 10.6,22.9 10.8,22.9C11.2,23 11.5,22.9 11.7,22.7M7.7,22.7C7.9,22.5 10,20.5 10,18.3C10,17.1 9.4,16.1 8.8,15.3C8.4,14.7 8,14.1 8,13.4C8,12.2 8.5,11.8 8.5,11.8V11.8C9,11.5 9.1,10.9 8.8,10.4C8.6,10 7.9,9.9 7.5,10.1C7.3,10.2 6,11.1 6,13.4C6,14.6 6.6,15.6 7.2,16.4C7.6,17.1 8,17.7 8,18.3C8,19.4 6.8,20.8 6.3,21.2V21.2C5.9,21.6 5.9,22.2 6.2,22.6C6.5,22.9 6.7,23 7,23C7.2,23 7.5,22.9 7.7,22.7M12,3C9.4,3 1,3.3 1,7C1,9.4 2.2,15.4 2.8,18H4L4.8,18H5V16H4.4C3.8,13.1 3,8.8 3,7C3,6 7.4,5 12,5C16.6,5 21,6 21,7C21,8.8 20.2,13.1 19.6,16H19V18H19.2L20,18H21.2C21.8,15.4 23,9.4 23,7C23,3.3 14.6,3 12,3Z","clockOutline":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","carWindshield":"M22.63 15.5L20.21 5.85A1 1 0 0 0 19.14 5.1C17.8 5.24 14.14 5.5 12 5.5S6.2 5.24 4.86 5.1A1 1 0 0 0 3.79 5.85L1.37 15.5A1.5 1.5 0 0 0 2.55 17.36A61.5 61.5 0 0 0 12 18A61.5 61.5 0 0 0 21.45 17.36A1.5 1.5 0 0 0 22.63 15.5Z"};
+const ICONS = {"lightningBolt":"M11 15H6L13 1V9H18L11 23V15Z","lock":"M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z","lockOpenVariant":"M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z","carDoor":"M19,14H16V16H19V14M22,21H3V11L11,3H21A1,1 0 0,1 22,4V21M11.83,5L5.83,11H20V5H11.83Z","carBack":"M6,11L7,7H17L18,11M18.92,6C18.71,5.4 18.14,5 17.5,5H6.5C5.86,5 5.29,5.4 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V18H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6M7,16H5V14H7V16M19,16H17V14H19V16M14,16H10V14H14V16Z","fan":"M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z","thermometer":"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z","carBattery":"M4,3V6H1V20H23V6H20V3H14V6H10V3H4M3,8H21V18H3V8M15,10V12H13V14H15V16H17V14H19V12H17V10H15M5,12V14H11V12H5Z","carTireAlert":"M11,13H13V15H11V13M11,5H13V11H11V5M17,4.76C18.86,6.19 20,8.61 20,11C20,14 18.33,16.64 15.86,18H8.14C5.67,16.64 4,14 4,11C4,8.61 5.09,6.17 7,4.76V2H5V3.86C3.15,5.68 2,8.2 2,11C2,13.8 3.15,16.32 5,18.14V22H7V20H9V22H11V20H13V22H15V20H17V22H19V18.14C20.85,16.32 22,13.8 22,11C22,8.2 20.85,5.68 19,3.86V2H17V4.76Z","counter":"M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,6V18H11V6H4M20,18V6H18.76C19,6.54 18.95,7.07 18.95,7.13C18.88,7.8 18.41,8.5 18.24,8.75L15.91,11.3L19.23,11.28L19.24,12.5L14.04,12.47L14,11.47C14,11.47 17.05,8.24 17.2,7.95C17.34,7.67 17.91,6 16.5,6C15.27,6.05 15.41,7.3 15.41,7.3L13.87,7.31C13.87,7.31 13.88,6.65 14.25,6H13V18H15.58L15.57,17.14L16.54,17.13C16.54,17.13 17.45,16.97 17.46,16.08C17.5,15.08 16.65,15.08 16.5,15.08C16.37,15.08 15.43,15.13 15.43,15.95H13.91C13.91,15.95 13.95,13.89 16.5,13.89C19.1,13.89 18.96,15.91 18.96,15.91C18.96,15.91 19,17.16 17.85,17.63L18.37,18H20M8.92,16H7.42V10.2L5.62,10.76V9.53L8.76,8.41H8.92V16Z","heartPulse":"M7.5,4A5.5,5.5 0 0,0 2,9.5C2,10 2.09,10.5 2.22,11H6.3L7.57,7.63C7.87,6.83 9.05,6.75 9.43,7.63L11.5,13L12.09,11.58C12.22,11.25 12.57,11 13,11H21.78C21.91,10.5 22,10 22,9.5A5.5,5.5 0 0,0 16.5,4C14.64,4 13,4.93 12,6.34C11,4.93 9.36,4 7.5,4V4M3,12.5A1,1 0 0,0 2,13.5A1,1 0 0,0 3,14.5H5.44L11,20C12,20.9 12,20.9 13,20L18.56,14.5H21A1,1 0 0,0 22,13.5A1,1 0 0,0 21,12.5H13.4L12.47,14.8C12.07,15.81 10.92,15.67 10.55,14.83L8.5,9.5L7.54,11.83C7.39,12.21 7.05,12.5 6.6,12.5H3Z","mapMarker":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z","evPlugCcs1":"M7.5 20C7.5 20.8 6.8 21.5 6 21.5S4.5 20.8 4.5 20 5.2 18.5 6 18.5 7.5 19.2 7.5 20M18 18.5C17.2 18.5 16.5 19.2 16.5 20S17.2 21.5 18 21.5 19.5 20.8 19.5 20 18.8 18.5 18 18.5M22 20C22 22.2 20.2 24 18 24H6C3.8 24 2 22.2 2 20S3.8 16 6 16H6.3C4.3 14.4 3 11.8 3 9C3 4 7 0 12 0S21 4 21 9C21 11.8 19.7 14.4 17.7 16H18C20.2 16 22 17.8 22 20M12 16C15.9 16 19 12.9 19 9S15.9 2 12 2 5 5.1 5 9 8.1 16 12 16M20 20C20 18.9 19.1 18 18 18H6C4.9 18 4 18.9 4 20S4.9 22 6 22H18C19.1 22 20 21.1 20 20M12.9 6.3C12.9 5.3 13.7 4.5 14.7 4.5S16.5 5.3 16.5 6.3 15.7 8.1 14.7 8.1 12.9 7.3 12.9 6.3M7.5 6.3C7.5 5.3 8.3 4.5 9.3 4.5S11.1 5.3 11.1 6.3 10.3 8.1 9.3 8.1 7.5 7.3 7.5 6.3M9.3 10.2C9.3 10.8 8.8 11.3 8.2 11.3C7.6 11.3 7.1 10.8 7.1 10.2S7.5 9 8.1 9C8.8 9 9.3 9.6 9.3 10.2M13.8 12.7C13.8 13.7 13 14.5 12 14.5S10.2 13.7 10.2 12.7 11 10.9 12 10.9 13.8 11.7 13.8 12.7M17 10.2C17 10.8 16.5 11.3 15.9 11.3C15.3 11.3 14.8 10.8 14.8 10.2S15.2 9 15.9 9C16.5 9 17 9.6 17 10.2","keyAlert":"M4 6.5C4 4 6 2 8.5 2S13 4 13 6.5C13 8.46 11.75 10.13 10 10.74V15H13V18H10V22H7V10.74C5.25 10.13 4 8.46 4 6.5M7 6.5C7 7.33 7.67 8 8.5 8S10 7.33 10 6.5 9.33 5 8.5 5 7 5.67 7 6.5M18 7H20V13H18M18 17H20V15H18","alertCircle":"M13,13H11V7H13M13,17H11V15H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z","snowflake":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","wiperWash":"M13,6C13,5.7 13.1,4.6 13.8,3.8L12,2.4L10.2,3.9C10.9,4.6 11,5.7 11,6C4.7,6.4 2,11 2,11L9,18C9,18 9.7,16.7 11,16.2V18.3C10.4,18.6 10,19.3 10,20A2,2 0 0,0 12,22A2,2 0 0,0 14,20C14,19.3 13.6,18.6 13,18.3V16.2C14.3,16.7 15,18 15,18L22,11C22,11 19.3,6.5 13,6M11,14.1C10.2,14.3 9.5,14.6 8.9,15.1L4.7,10.9C5.8,9.8 7.8,8.3 11,8.1V14.1M15.1,15.1C14.5,14.7 13.8,14.3 13,14.1V8.1C16.2,8.4 18.2,9.8 19.3,10.9L15.1,15.1M18,1.3L17.3,3.2C16.6,2.9 15.5,2.9 14.7,3.2L14,1.3C15.2,0.9 16.8,0.9 18,1.3M21,6H19C19,6 19,4.7 18.2,3.9L19.7,2.6C21,4 21,5.9 21,6M4.2,2.6L5.7,3.9C5,4.7 5,6 5,6H3C3,5.9 3,4 4.2,2.6M10,1.3L9.3,3.2C8.6,2.9 7.5,2.9 6.7,3.2L6,1.3C7.2,0.9 8.8,0.9 10,1.3Z","carBrakeAlert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,19C8.14,19 5,15.86 5,12C5,8.14 8.14,5 12,5C15.86,5 19,8.14 19,12C19,15.86 15.86,19 12,19M20.5,20.5C22.66,18.31 24,15.31 24,12C24,8.69 22.66,5.69 20.5,3.5L19.42,4.58C21.32,6.5 22.5,9.11 22.5,12C22.5,14.9 21.32,17.5 19.42,19.42L20.5,20.5M4.58,19.42C2.68,17.5 1.5,14.9 1.5,12C1.5,9.11 2.68,6.5 4.58,4.58L3.5,3.5C1.34,5.69 0,8.69 0,12C0,15.31 1.34,18.31 3.5,20.5L4.58,19.42Z","evStation":"M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7.03 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14A2,2 0 0,0 15,12H14V5A2,2 0 0,0 12,3H6A2,2 0 0,0 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M8,18V13.5H6L10,6V11H12L8,18Z","steering":"M13,19.92C14.8,19.7 16.35,18.95 17.65,17.65C18.95,16.35 19.7,14.8 19.92,13H16.92C16.7,14 16.24,14.84 15.54,15.54C14.84,16.24 14,16.7 13,16.92V19.92M10,8H14L17,11H19.92C19.67,9.05 18.79,7.38 17.27,6C15.76,4.66 14,4 12,4C10,4 8.24,4.66 6.73,6C5.21,7.38 4.33,9.05 4.08,11H7L10,8M11,19.92V16.92C10,16.7 9.16,16.24 8.46,15.54C7.76,14.84 7.3,14 7.08,13H4.08C4.3,14.77 5.05,16.3 6.35,17.6C7.65,18.9 9.2,19.67 11,19.92M12,2C14.75,2 17.1,3 19.05,4.95C21,6.9 22,9.25 22,12C22,14.75 21,17.1 19.05,19.05C17.1,21 14.75,22 12,22C9.25,22 6.9,21 4.95,19.05C3,17.1 2,14.75 2,12C2,9.25 3,6.9 4.95,4.95C6.9,3 9.25,2 12,2Z","carElectric":"M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z","batteryCharging":"M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.66C6,21.4 6.6,22 7.33,22H16.66C17.4,22 18,21.4 18,20.67V5.33C18,4.6 17.4,4 16.67,4M11,20V14.5H9L13,7V12.5H15","battery":"M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z","powerPlug":"M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z","carDefrostFront":"M15,23C14.7,23 14.5,22.9 14.3,22.7C13.9,22.3 14,21.7 14.4,21.3V21.3C14.9,20.9 16.1,19.5 16.1,18.4C16.1,17.8 15.7,17.2 15.3,16.5C14.8,15.7 14.1,14.7 14.1,13.5C14.1,11.2 15.4,10.3 15.6,10.2C16.1,9.9 16.7,10.1 17,10.5C17.3,11 17.1,11.6 16.7,11.9V11.9C16.7,11.9 16.2,12.3 16.2,13.5C16.2,14.1 16.6,14.7 17,15.4C17.5,16.2 18.2,17.2 18.2,18.4C18.2,20.6 16.1,22.6 15.9,22.8C15.5,22.9 15.2,23 15,23M11.7,22.7C11.9,22.5 14,20.5 14,18.3C14,17.1 13.4,16.1 12.8,15.3C12.4,14.6 12,14 12,13.4C12,12.2 12.5,11.8 12.5,11.8V11.8C13,11.5 13.1,10.9 12.8,10.4C12.5,9.9 11.9,9.8 11.4,10.1C11.2,10.2 9.9,11.1 9.9,13.4C9.9,14.6 10.5,15.6 11.1,16.4C11.5,17.1 11.9,17.7 11.9,18.3C11.9,19.4 10.7,20.8 10.2,21.2V21.2C9.8,21.6 9.8,22.2 10.1,22.6C10.3,22.8 10.6,22.9 10.8,22.9C11.2,23 11.5,22.9 11.7,22.7M7.7,22.7C7.9,22.5 10,20.5 10,18.3C10,17.1 9.4,16.1 8.8,15.3C8.4,14.7 8,14.1 8,13.4C8,12.2 8.5,11.8 8.5,11.8V11.8C9,11.5 9.1,10.9 8.8,10.4C8.6,10 7.9,9.9 7.5,10.1C7.3,10.2 6,11.1 6,13.4C6,14.6 6.6,15.6 7.2,16.4C7.6,17.1 8,17.7 8,18.3C8,19.4 6.8,20.8 6.3,21.2V21.2C5.9,21.6 5.9,22.2 6.2,22.6C6.5,22.9 6.7,23 7,23C7.2,23 7.5,22.9 7.7,22.7M12,3C9.4,3 1,3.3 1,7C1,9.4 2.2,15.4 2.8,18H4L4.8,18H5V16H4.4C3.8,13.1 3,8.8 3,7C3,6 7.4,5 12,5C16.6,5 21,6 21,7C21,8.8 20.2,13.1 19.6,16H19V18H19.2L20,18H21.2C21.8,15.4 23,9.4 23,7C23,3.3 14.6,3 12,3Z","clockOutline":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","carWindshield":"M22.63 15.5L20.21 5.85A1 1 0 0 0 19.14 5.1C17.8 5.24 14.14 5.5 12 5.5S6.2 5.24 4.86 5.1A1 1 0 0 0 3.79 5.85L1.37 15.5A1.5 1.5 0 0 0 2.55 17.36A61.5 61.5 0 0 0 12 18A61.5 61.5 0 0 0 21.45 17.36A1.5 1.5 0 0 0 22.63 15.5Z","carKey":"M9 0C7.3 0 6 1.3 6 3S7.3 6 9 6C10.3 6 11.4 5.2 11.8 4H14V6H16V4H18V2H11.8C11.4 .8 10.3 0 9 0M9 2C9.6 2 10 2.4 10 3S9.6 4 9 4 8 3.6 8 3 8.4 2 9 2M6.5 8C5.8 8 5.3 8.4 5.1 9L3 15V23C3 23.6 3.4 24 4 24H5C5.6 24 6 23.6 6 23V22H18V23C18 23.6 18.4 24 19 24H20C20.6 24 21 23.6 21 23V15L18.9 9C18.7 8.4 18.1 8 17.5 8H6.5M6.5 9.5H17.5L19 14H5L6.5 9.5M6.5 16C7.3 16 8 16.7 8 17.5S7.3 19 6.5 19 5 18.3 5 17.5 5.7 16 6.5 16M17.5 16C18.3 16 19 16.7 19 17.5S18.3 19 17.5 19 16 18.3 16 17.5 16.7 16 17.5 16Z","carOff":"M20.5,19.85L6.41,5.76L2.41,1.76L1.11,3L4.57,6.46L3,11V19A1,1 0 0,0 4,20H5A1,1 0 0,0 6,19V18H16.11L20.84,22.73L22.11,21.46L20.5,19.85M6.5,15A1.5,1.5 0 0,1 5,13.5A1.5,1.5 0 0,1 6.5,12A1.5,1.5 0 0,1 8,13.5A1.5,1.5 0 0,1 6.5,15M5,10L5.78,7.67L8.11,10H5M17.5,5.5L19,10H13.2L16.12,12.92C16.5,12.17 17.37,11.86 18.12,12.21C18.87,12.57 19.18,13.47 18.83,14.21C18.68,14.5 18.43,14.77 18.12,14.92L21,17.8V11L18.92,5C18.71,4.4 18.14,4 17.5,4H7.2L8.7,5.5H17.5Z"};
 
-/* slot: [domain, kia_uvo translation_key, default entity-id suffix] */
+const KIA_UVO = 'kia_uvo';
+const US = 'ha_kia_hyundai';
+const PLATFORMS = [KIA_UVO, US];
+
+/*
+ * slot: [domain, kia_uvo translation_key, kia_uvo entity-id suffix, ha_kia_hyundai entity-id suffix]
+ * ha_kia_hyundai has no translation keys; its entity IDs are "<car name> <entity name>", slugified.
+ * null means that integration doesn't provide the entity.
+ */
 const SLOTS = {
-  battery:         ['sensor', 'ev_battery_percentage', 'ev_battery_level'],
-  range:           ['sensor', 'ev_driving_range', 'ev_range'],
-  total_range:     ['sensor', 'total_driving_range', 'total_driving_range'],
-  charging:        ['binary_sensor', 'ev_battery_is_charging', 'ev_battery_charge'],
-  plugged:         ['binary_sensor', 'ev_battery_is_plugged_in', 'ev_battery_plug'],
-  charge_time:     ['sensor', 'ev_estimated_current_charge_duration', 'estimated_charge_duration'],
-  charge_power:    ['sensor', 'ev_charging_power', 'ev_charging_power'],
-  limit_ac:        ['number', 'ev_charge_limits_ac', 'ac_charging_limit'],
-  limit_dc:        ['number', 'ev_charge_limits_dc', 'dc_charging_limit'],
-  lock:            ['lock', 'door_lock', 'door_lock'],
-  unlocked:        ['binary_sensor', 'is_locked', 'locked'],
-  climate_on:      ['binary_sensor', 'air_control_is_on', 'air_conditioner'],
-  set_temp:        ['sensor', 'air_temperature', 'set_temperature'],
-  defrost:         ['binary_sensor', 'defrost_is_on', 'defrost'],
-  engine:          ['binary_sensor', 'engine_is_running', 'engine'],
-  aux_battery:     ['sensor', 'car_battery_percentage', 'car_battery_level'],
-  aux_fault:       ['binary_sensor', 'battery_auxiliary_fail_warning_is_on', '12v_battery_fault'],
-  outside_temp:    ['sensor', 'outside_temperature', 'outside_temperature'],
-  odometer:        ['sensor', 'odometer', 'odometer'],
-  soh:             ['sensor', 'ev_battery_soh_percentage', 'ev_battery_state_of_health'],
-  tires:           ['binary_sensor', 'tire_pressure_all_warning_is_on', 'tire_pressure_all'],
-  smart_key:       ['binary_sensor', 'smart_key_battery_warning_is_on', 'smart_key_battery_warning'],
-  washer:          ['binary_sensor', 'washer_fluid_warning_is_on', 'washer_fluid_warning'],
-  brake_fluid:     ['binary_sensor', 'brake_fluid_warning_is_on', 'brake_fluid_warning'],
-  location:        ['device_tracker', 'location', 'location'],
-  geocode:         ['sensor', 'geocode_name', 'geocoded_location'],
-  updated:         ['sensor', 'last_updated_at', 'last_updated_at'],
-  door_fl:         ['binary_sensor', 'front_left_door_is_open', 'front_left_door'],
-  door_fr:         ['binary_sensor', 'front_right_door_is_open', 'front_right_door'],
-  door_rl:         ['binary_sensor', 'back_left_door_is_open', 'back_left_door'],
-  door_rr:         ['binary_sensor', 'back_right_door_is_open', 'back_right_door'],
-  trunk:           ['binary_sensor', 'trunk_is_open', 'trunk'],
-  hood:            ['binary_sensor', 'hood_is_open', 'hood'],
-  sunroof:         ['binary_sensor', 'sunroof_is_open', 'sunroof'],
-  charge_port:     ['binary_sensor', 'ev_charge_port_door_is_open', 'ev_charge_port'],
-  win_fl:          ['binary_sensor', 'front_left_window_is_open', 'front_left_window'],
-  win_fr:          ['binary_sensor', 'front_right_window_is_open', 'front_right_window'],
-  win_rl:          ['binary_sensor', 'back_left_window_is_open', 'back_left_window'],
-  win_rr:          ['binary_sensor', 'back_right_window_is_open', 'back_right_window'],
+  battery:         ['sensor', 'ev_battery_percentage', 'ev_battery_level', 'ev_battery'],
+  range:           ['sensor', 'ev_driving_range', 'ev_range', 'range_by_ev'],
+  total_range:     ['sensor', 'total_driving_range', 'total_driving_range', 'range_total'],
+  charging:        ['binary_sensor', 'ev_battery_is_charging', 'ev_battery_charge', 'charging'],
+  plugged:         ['binary_sensor', 'ev_battery_is_plugged_in', 'ev_battery_plug', 'plugged_in'],
+  charge_time:     ['sensor', 'ev_estimated_current_charge_duration', 'estimated_charge_duration', 'estimated_current_charge_duration'],
+  charge_power:    ['sensor', 'ev_charging_power', 'ev_charging_power', null],
+  limit_ac:        ['number', 'ev_charge_limits_ac', 'ac_charging_limit', 'ac_charging_limit'],
+  limit_dc:        ['number', 'ev_charge_limits_dc', 'dc_charging_limit', 'dc_charging_limit'],
+  lock:            ['lock', 'door_lock', 'door_lock', 'door_lock'],
+  unlocked:        ['binary_sensor', 'is_locked', 'locked', 'locked'],
+  climate_on:      ['binary_sensor', 'air_control_is_on', 'air_conditioner', 'hvac'],
+  set_temp:        ['sensor', 'air_temperature', 'set_temperature', 'set_temperature'],
+  defrost:         ['binary_sensor', 'defrost_is_on', 'defrost', 'defroster'],
+  engine:          ['binary_sensor', 'engine_is_running', 'engine', 'engine'],
+  aux_battery:     ['sensor', 'car_battery_percentage', 'car_battery_level', '12v_battery'],
+  aux_fault:       ['binary_sensor', 'battery_auxiliary_fail_warning_is_on', '12v_battery_fault', null],
+  outside_temp:    ['sensor', 'outside_temperature', 'outside_temperature', null],
+  odometer:        ['sensor', 'odometer', 'odometer', 'odometer'],
+  soh:             ['sensor', 'ev_battery_soh_percentage', 'ev_battery_state_of_health', null],
+  tires:           ['binary_sensor', 'tire_pressure_all_warning_is_on', 'tire_pressure_all', 'tire_pressure_all'],
+  smart_key:       ['binary_sensor', 'smart_key_battery_warning_is_on', 'smart_key_battery_warning', null],
+  washer:          ['binary_sensor', 'washer_fluid_warning_is_on', 'washer_fluid_warning', null],
+  brake_fluid:     ['binary_sensor', 'brake_fluid_warning_is_on', 'brake_fluid_warning', null],
+  location:        ['device_tracker', 'location', 'location', 'location'],
+  geocode:         ['sensor', 'geocode_name', 'geocoded_location', null],
+  updated:         ['sensor', 'last_updated_at', 'last_updated_at', 'last_synced_to_cloud'],
+  door_fl:         ['binary_sensor', 'front_left_door_is_open', 'front_left_door', 'door_front_left'],
+  door_fr:         ['binary_sensor', 'front_right_door_is_open', 'front_right_door', 'door_front_right'],
+  door_rl:         ['binary_sensor', 'back_left_door_is_open', 'back_left_door', 'door_rear_left'],
+  door_rr:         ['binary_sensor', 'back_right_door_is_open', 'back_right_door', 'door_rear_right'],
+  trunk:           ['binary_sensor', 'trunk_is_open', 'trunk', 'trunk'],
+  hood:            ['binary_sensor', 'hood_is_open', 'hood', 'hood'],
+  sunroof:         ['binary_sensor', 'sunroof_is_open', 'sunroof', null],
+  charge_port:     ['binary_sensor', 'ev_charge_port_door_is_open', 'ev_charge_port', null],
+  win_fl:          ['binary_sensor', 'front_left_window_is_open', 'front_left_window', null],
+  win_fr:          ['binary_sensor', 'front_right_window_is_open', 'front_right_window', null],
+  win_rl:          ['binary_sensor', 'back_left_window_is_open', 'back_left_window', null],
+  win_rr:          ['binary_sensor', 'back_right_window_is_open', 'back_right_window', null],
+  /* ha_kia_hyundai only: remote start/stop buttons and its "API Action In Progress" sensor */
+  remote_start:    ['button', null, null, 'remote_start'],
+  remote_stop:     ['button', null, null, 'remote_stop'],
+  api_action:      ['sensor', null, null, 'api_action_in_progress'],
 };
+
+/* How long the "Tap to start" confirmation waits, and how long we show "Starting…" at most */
+const CONFIRM_MS = 4000;
+const PENDING_MS = 120000;
 
 const OPENINGS = {
   door_fl: 'Driver door', door_fr: 'Passenger door', door_rl: 'Rear door', door_rr: 'Rear door',
@@ -62,7 +80,7 @@ const OPENINGS = {
   win_fl: 'Window', win_fr: 'Window', win_rl: 'Window', win_rr: 'Window',
 };
 
-const DEFAULT_CHIPS = ['alerts', 'lock', 'climate', 'aux_battery', 'location', 'outside_temp', 'odometer', 'soh', 'updated'];
+const DEFAULT_CHIPS = ['alerts', 'remote', 'lock', 'climate', 'aux_battery', 'location', 'outside_temp', 'odometer', 'soh', 'updated'];
 
 /* An original, stylised crossover — swap in a photo of your own car with `image:` */
 const CAR_SVG = `
@@ -480,6 +498,7 @@ const STYLES = css`
   .chip.active svg { fill: var(--ev-accent); opacity: 1; }
   .chip.stale { opacity: .7; }
   .chip.spin svg { animation: spin 1s linear infinite; }
+  .chip.confirm { animation: chip-in .45s cubic-bezier(.2, .8, .2, 1) both, nudge 1s ease-in-out infinite; }
 
   .unavailable .hero, .unavailable .pill { opacity: .5; }
   .debug { font: 11px/1.35 ui-monospace, Menlo, monospace; padding: 4px 6px 8px; user-select: text; -webkit-user-select: text; overflow-x: auto; }
@@ -501,6 +520,7 @@ const STYLES = css`
   @keyframes level-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes chip-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ev-warn) 40%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ev-warn) 0%, transparent); } }
   @keyframes lamp-on { 0% { opacity: 0; } 12% { opacity: .9; } 18% { opacity: .15; } 30% { opacity: 1; } 100% { opacity: 1; } }
 
   @media (prefers-reduced-motion: reduce) {
@@ -533,23 +553,27 @@ class Ioniq5Card extends HTMLElement {
       aux_battery_warning: 'Warn when 12V battery is below',
       chips: 'Chips (comma separated)',
       lights: 'Headlight & taillight',
+      confirm_remote: 'Tap twice to start or stop climate',
+      climate_temperature: 'Climate temperature (kia_uvo only)',
     };
     return {
       schema: [
-        { name: 'device', selector: { device: { integration: 'kia_uvo' } } },
+        { name: 'device', selector: { device: { filter: PLATFORMS.map((integration) => ({ integration })) } } },
         { name: 'name', selector: { text: {} } },
         { name: 'image', selector: { text: {} } },
         { name: 'accent_color', selector: { text: {} } },
         { name: 'lights', selector: { select: { mode: 'dropdown', options: [
           { value: 'auto', label: 'On in dark mode' }, { value: 'on', label: 'Always on' }, { value: 'off', label: 'Off' }] } } },
         { name: 'aux_battery_warning', selector: { number: { min: 0, max: 100, mode: 'box', unit_of_measurement: '%' } } },
+        { name: 'confirm_remote', selector: { boolean: {} } },
+        { name: 'climate_temperature', selector: { number: { min: 16, max: 85, step: 0.5, mode: 'box' } } },
       ],
       computeLabel: (s) => labels[s.name] || s.name,
     };
   }
 
   setConfig(config) {
-    this._config = { aux_battery_warning: 60, ...(config || {}) };
+    this._config = { aux_battery_warning: 60, confirm_remote: true, ...(config || {}) };
     this._map = null;
     this._sig = null;
     this._chipSig = null;
@@ -563,7 +587,12 @@ class Ioniq5Card extends HTMLElement {
   connectedCallback() {
     this._tick = setInterval(() => { this._chipSig = null; this._sig = null; if (this._hass) this.hass = this._hass; }, 60000);
   }
-  disconnectedCallback() { clearInterval(this._tick); if (this._ro) this._ro.disconnect(); }
+  disconnectedCallback() {
+    clearInterval(this._tick);
+    clearTimeout(this._confirmTimer);
+    clearTimeout(this._pendTimer);
+    if (this._ro) this._ro.disconnect();
+  }
 
   /* where the headlamp sits inside the hero, so the beam can start there */
   _placeBeam() {
@@ -584,31 +613,53 @@ class Ioniq5Card extends HTMLElement {
 
   _discover(hass) {
     const cfg = this._config;
-    const regs = hass.entities ? Object.values(hass.entities).filter((e) => e.platform === 'kia_uvo') : [];
+    const regs = hass.entities ? Object.values(hass.entities).filter((e) => PLATFORMS.includes(e.platform)) : [];
+    const isBattery = (e) => e.entity_id.startsWith('sensor.') && (e.platform === KIA_UVO
+      ? e.translation_key === 'ev_battery_percentage'
+      : e.entity_id.endsWith('_ev_battery'));
     let deviceId = cfg.device;
     if (!deviceId) {
-      const b = regs.find((e) => e.translation_key === 'ev_battery_percentage' && e.entity_id.startsWith('sensor.'));
+      const b = regs.find(isBattery);
       deviceId = b && b.device_id;
     }
     const mine = deviceId ? regs.filter((e) => e.device_id === deviceId) : regs;
+
+    // Which integration this car comes from. Without the entity registry, guess from entity IDs.
+    let platform = cfg.integration || ((mine.find(isBattery) || mine[0] || {}).platform);
+    if (!platform) {
+      const ids = Object.keys(hass.states);
+      platform = !ids.some((id) => /^sensor\..+_ev_battery_level$/.test(id)) &&
+        ids.some((id) => /^sensor\..+_ev_battery$/.test(id)) ? US : KIA_UVO;
+    }
+    const us = platform === US;
+
     const byKey = {};
-    for (const e of mine) if (e.translation_key) byKey[`${e.entity_id.split('.')[0]}:${e.translation_key}`] = e.entity_id;
+    if (!us) for (const e of mine) if (e.translation_key) byKey[`${e.entity_id.split('.')[0]}:${e.translation_key}`] = e.entity_id;
 
     let prefix = cfg.prefix;
     if (!prefix) {
-      const bid = byKey['sensor:ev_battery_percentage'] ||
-        Object.keys(hass.states).find((id) => /^sensor\..+_ev_battery_level$/.test(id));
-      if (bid) prefix = bid.split('.')[1].replace(/_ev_battery_level$/, '');
+      const re = us ? /^sensor\.(.+)_ev_battery$/ : /^sensor\.(.+)_ev_battery_level$/;
+      const reg = mine.find(isBattery);
+      const bid = (us ? reg && reg.entity_id : byKey['sensor:ev_battery_percentage']) ||
+        Object.keys(hass.states).find((id) => re.test(id));
+      const m = bid && bid.match(re);
+      if (m) prefix = m[1];
     }
 
+    const mineIds = mine.map((e) => e.entity_id);
     const map = {};
-    for (const [slot, [dom, tk, suffix]] of Object.entries(SLOTS)) {
-      const guess = prefix ? `${dom}.${prefix}_${suffix}` : null;
-      map[slot] = (cfg.entities && cfg.entities[slot]) || byKey[`${dom}:${tk}`] ||
+    for (const [slot, [dom, tk, suffix, usSuffix]] of Object.entries(SLOTS)) {
+      const sfx = us ? usSuffix : suffix;
+      const guess = prefix && sfx ? `${dom}.${prefix}_${sfx}` : null;
+      let id = (cfg.entities && cfg.entities[slot]) || (!us && tk && byKey[`${dom}:${tk}`]) ||
         (guess && hass.states[guess] ? guess : null);
+      // ha_kia_hyundai: if the car's entities were renamed with a different prefix, match the end of the ID
+      if (!id && us && sfx) id = mineIds.find((x) => x.startsWith(`${dom}.`) && x.endsWith(`_${sfx}`));
+      map[slot] = id || null;
     }
     if (!deviceId && map.battery && hass.entities && hass.entities[map.battery]) deviceId = hass.entities[map.battery].device_id;
     const dev = deviceId && hass.devices ? hass.devices[deviceId] : null;
+    this._platform = platform;
     this._deviceId = deviceId;
     this._deviceName = dev ? (dev.name_by_user || dev.name) : null;
     this._map = map;
@@ -717,6 +768,7 @@ class Ioniq5Card extends HTMLElement {
       if (!t) return;
       const act = t.dataset.act;
       if (act === 'refresh') return this._refresh(t);
+      if (act === 'remote') return this._remote();
       if (act === 'hero') return this._moreInfo(this._map.location || this._map.battery);
       if (act === 'battery') return this._moreInfo(this._map.battery);
       if (act === 'entity') return this._moreInfo(t.dataset.entity);
@@ -740,13 +792,104 @@ class Ioniq5Card extends HTMLElement {
   }
 
   _refresh(chip) {
-    if (!this._hass || !this._deviceId) return this._moreInfo(this._map.updated);
+    if (!this._hass) return;
+    const us = this._platform === US;
+    if (us ? !this._map.battery : !this._deviceId) return this._moreInfo(this._map.updated);
     this._haptic();
     chip.classList.add('spin');
-    // `update` pulls Hyundai's cached status; it does not wake the car (force_update would).
-    this._hass.callService('kia_uvo', 'update', { device_id: this._deviceId })
-      .catch(() => {})
+    // Both calls only re-read the status Hyundai/Kia already has in the cloud; neither wakes the car.
+    //  - kia_uvo: `update` (never `force_update`)
+    //  - ha_kia_hyundai: refreshing any of its entities re-polls the cached status
+    //    (never its "Request Wake Up from Car" button)
+    const call = us
+      ? this._hass.callService('homeassistant', 'update_entity', { entity_id: this._map.battery })
+      : this._hass.callService(KIA_UVO, 'update', { device_id: this._deviceId });
+    call.catch(() => {})
       .finally(() => setTimeout(() => chip.classList.remove('spin'), 900));
+  }
+
+  /* ---------- remote climate ---------- */
+
+  _canRemote() {
+    const h = this._hass;
+    if (!h) return false;
+    if (this._platform === US) return !!this._map.remote_start;
+    // kia_uvo: only if the integration offers the service (hass.services is missing in some test harnesses)
+    return !!this._deviceId && (!h.services || !!(h.services[KIA_UVO] && h.services[KIA_UVO].start_climate));
+  }
+
+  /* Text for a remote command that's still running, or null */
+  _busy() {
+    const p = this._pending;
+    if (p) {
+      const on = this._on('climate_on') === true;
+      if (on === p.want || Date.now() > p.until) {
+        this._pending = null;
+        clearTimeout(this._pendTimer);
+      } else return p.want ? 'Starting…' : 'Stopping…';
+    }
+    // ha_kia_hyundai reports its own in-flight commands ("None" when idle, which _ok treats as empty)
+    if (this._ok(this._s('api_action'))) return 'Working…';
+    return null;
+  }
+
+  _remote() {
+    if (!this._canRemote() || this._busy()) return;
+    const on = this._on('climate_on') === true;
+    if (this._config.confirm_remote !== false && !this._confirm) {
+      this._confirm = true;
+      this._haptic('warning');
+      clearTimeout(this._confirmTimer);
+      this._confirmTimer = setTimeout(() => { this._confirm = false; this._renderChips(); }, CONFIRM_MS);
+      return this._renderChips();
+    }
+    this._confirm = false;
+    clearTimeout(this._confirmTimer);
+    this._haptic('success');
+    const want = !on;
+    this._pending = { want, until: Date.now() + PENDING_MS };
+    clearTimeout(this._pendTimer);
+    this._pendTimer = setTimeout(() => this._renderChips(), PENDING_MS + 500);
+    this._renderChips();
+    this._callRemote(want).catch((err) => {
+      this._pending = null;
+      this._renderChips();
+      // Home Assistant shows its own toast for failed service calls; this covers our own errors.
+      if (err && err.cardMessage) {
+        this.dispatchEvent(new CustomEvent('hass-notification',
+          { detail: { message: err.cardMessage }, bubbles: true, composed: true }));
+      }
+    });
+  }
+
+  _callRemote(start) {
+    const h = this._hass;
+    if (this._platform === US) {
+      // The integration's own buttons use the climate settings chosen on its device page
+      // (temperature, defrost, seat and steering-wheel heat).
+      const id = start ? this._map.remote_start : this._map.remote_stop;
+      if (!id) return Promise.reject(Object.assign(new Error(), { cardMessage: 'Remote start button not found for this car' }));
+      return h.callService('button', 'press', { entity_id: id });
+    }
+    if (!start) return h.callService(KIA_UVO, 'stop_climate', { device_id: this._deviceId });
+    const cfg = this._config;
+    return h.callService(KIA_UVO, 'start_climate', {
+      device_id: this._deviceId,
+      climate: true,
+      temperature: this._climateTemp(),
+      heating: false,
+      defrost: !!cfg.climate_defrost,
+      duration: cfg.climate_duration ?? 10,
+    });
+  }
+
+  _climateTemp() {
+    const t = parseFloat(this._config.climate_temperature);
+    if (Number.isFinite(t)) return t;
+    const set = this._num('set_temp');
+    if (set != null) return set;
+    const unit = this._hass.config && this._hass.config.unit_system && this._hass.config.unit_system.temperature;
+    return unit === '°F' ? 72 : 21;
   }
 
   _tween(key, el, to, digits = 0) {
@@ -932,8 +1075,21 @@ class Ioniq5Card extends HTMLElement {
           }
           break;
         }
+        case 'remote': {
+          if (!this._canRemote()) break;
+          const on = this._on('climate_on') === true;
+          const t = this._num('set_temp');
+          const busy = this._busy();
+          if (busy) add({ icon: 'refresh', text: busy, cls: 'active spin', act: 'none' });
+          else if (this._confirm) add({ icon: on ? 'carOff' : 'carKey', text: on ? 'Tap to stop' : 'Tap to start', cls: 'warn confirm', act: 'remote' });
+          else if (on) add({ icon: 'carOff', text: t != null ? `Climate ${this._fmt(t)}° · Stop` : 'Stop climate', cls: 'active', act: 'remote' });
+          else add({ icon: 'carKey', text: 'Start climate', act: 'remote' });
+          break;
+        }
         case 'climate': {
-          if (this._on('climate_on') === true) {
+          // The remote chip already shows "Climate 72° · Stop" while it's running
+          const remoteShown = order.includes('remote') && this._canRemote();
+          if (this._on('climate_on') === true && !remoteShown) {
             const t = this._num('set_temp');
             add({ icon: 'fan', text: t != null ? `Climate ${this._fmt(t)}°` : 'Climate on', cls: 'active',
               entity: this._map.climate_on });
@@ -992,10 +1148,12 @@ class Ioniq5Card extends HTMLElement {
       const cls = !id || !st ? 'miss' : BAD.has(String(st.state).toLowerCase()) ? 'unk' : 'ok';
       return `<tr class="${cls}"><td>${slot}</td><td>${esc(val)}</td><td class="eid">${esc(id || '')}</td></tr>`;
     }).join('');
-    this._el.debug.innerHTML = `<div class="dbg-head">Vehicle device: ${esc(this._deviceId || 'not found')} — red: no entity · grey: unknown/unavailable</div><table>${rows}</table>`;
+    this._el.debug.innerHTML = `<div class="dbg-head">Integration: ${esc(this._platform || '?')} · vehicle device: ${esc(this._deviceId || 'not found')} — red: no entity · grey: unknown/unavailable</div><table>${rows}</table>`;
   }
 
-  _renderChips(ctx) {
+  _renderChips(ctx = this._ctx) {
+    if (!ctx || !this._el) return;
+    this._ctx = ctx;
     this._renderDebug();
     const chips = this._chipModel(ctx);
     const sig = JSON.stringify(chips);
@@ -1005,7 +1163,7 @@ class Ioniq5Card extends HTMLElement {
     this._el.chipsScroll.classList.toggle('empty', chips.length === 0);
     this._el.chips.innerHTML = chips.map((c, i) => `
       <div class="chip ${c.cls || ''}" data-act="${c.act || 'entity'}" data-entity="${esc(c.entity || '')}"
-           style="animation-delay:${first ? i * 45 : 0}ms${first ? '' : ';animation:none'}">
+           style="animation-delay:${first ? i * 45 : 0}ms${first ? '' : String(c.cls).includes('confirm') ? ';animation:nudge 1s ease-in-out infinite' : ';animation:none'}">
         ${icon(c.icon)}<span>${c.html ? c.text : esc(c.text)}</span>
       </div>`).join('');
   }
@@ -1018,9 +1176,9 @@ if (!window.customCards.some((c) => c.type === 'ioniq5-card')) {
   window.customCards.push({
     type: 'ioniq5-card',
     name: 'Ioniq 5 Card',
-    description: 'Compact Bubble-style EV status card for the Hyundai / Kia Connect integration.',
+    description: 'Compact Bubble-style EV status card for Hyundai / Kia (kia_uvo, or ha_kia_hyundai for US cars), with remote climate start.',
     preview: true,
-    documentationURL: 'https://github.com/Hyundai-Kia-Connect/kia_uvo',
+    documentationURL: 'https://github.com/KScheid/ioniq5-card',
   });
 }
 

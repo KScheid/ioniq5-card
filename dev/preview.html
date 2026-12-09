@@ -88,15 +88,58 @@
     ['Climate on, plugged in', { ...base, ev_battery_percentage: 80, ev_driving_range: 247, ev_battery_is_plugged_in: 'on',
       air_control_is_on: 'on' }],
   ];
+  /* US cars on the ha_kia_hyundai integration: no translation keys, IDs are "<car name> <entity name>" */
+  const US_KEYS = {
+    'sensor.ev_battery': '%', 'sensor.range_by_ev': 'mi', 'sensor.range_total': 'mi',
+    'binary_sensor.charging': '', 'binary_sensor.plugged_in': '',
+    'sensor.estimated_current_charge_duration': 'min', 'number.ac_charging_limit': '%', 'number.dc_charging_limit': '%',
+    'lock.door_lock': '', 'binary_sensor.locked': '', 'binary_sensor.hvac': '', 'sensor.set_temperature': '°F',
+    'binary_sensor.defroster': '', 'binary_sensor.engine': '', 'sensor.12v_battery': '%', 'sensor.odometer': 'mi',
+    'binary_sensor.tire_pressure_all': '', 'binary_sensor.trunk': '', 'binary_sensor.hood': '',
+    'binary_sensor.door_front_left': '', 'device_tracker.location': '', 'sensor.last_synced_to_cloud': '',
+    'button.remote_start': '', 'button.remote_stop': '', 'sensor.api_action_in_progress': '',
+  };
+  window.serviceLog = [];
+  function mockUsHass(v, dark) {
+    const states = {}, entities = {};
+    for (const [k, unit] of Object.entries(US_KEYS)) {
+      const [dom, suffix] = k.split('.');
+      const id = `${dom}.${P}_${suffix}`;
+      entities[id] = { entity_id: id, platform: 'ha_kia_hyundai', device_id: 'dev2' };
+      const val = v[suffix];
+      states[id] = { entity_id: id, state: val === undefined ? 'unknown' : String(val),
+        attributes: unit ? { unit_of_measurement: unit } : {} };
+    }
+    return {
+      states, entities, devices: { dev2: { name: 'IONIQ 5', name_by_user: null } },
+      locale: { language: 'en-US' }, language: 'en', themes: { darkMode: !!dark },
+      config: { unit_system: { temperature: '°F' } },
+      callService: (d, s, data) => { window.serviceLog.push([d, s, data]); return Promise.resolve(); },
+    };
+  }
+  const usBase = {
+    ev_battery: 71, range_by_ev: 198, charging: 'off', plugged_in: 'off', ac_charging_limit: 80, dc_charging_limit: 90,
+    door_lock: 'locked', locked: 'off', hvac: 'off', set_temperature: 72, engine: 'off', '12v_battery': 88,
+    odometer: 12480, tire_pressure_all: 'off', trunk: 'off', hood: 'off', door_front_left: 'off',
+    location: 'home', last_synced_to_cloud: ago(9), remote_start: '2026-12-01T08:00:00+00:00',
+    remote_stop: 'unknown', api_action_in_progress: 'None',
+  };
+  const usScenarios = [
+    ['US Hyundai (ha_kia_hyundai), parked', usBase],
+    ['US Hyundai, climate running', { ...usBase, hvac: 'on' }],
+  ];
+
   for (const col of ['light', 'dark']) {
     const host = document.getElementById(col);
-    for (const [label, v] of scenarios) {
+    const add = (label, hass) => {
       const l = document.createElement('div'); l.className = 'label'; l.textContent = label; host.appendChild(l);
       const card = document.createElement('ioniq5-card');
       card.setConfig(window.CARD_CONFIG || {});
       host.appendChild(card);
-      card.hass = mockHass(v, col === 'dark');
-    }
+      card.hass = hass;
+    };
+    for (const [label, v] of scenarios) add(label, mockHass(v, col === 'dark'));
+    for (const [label, v] of usScenarios) add(label, mockUsHass(v, col === 'dark'));
   }
 </script>
 </body>

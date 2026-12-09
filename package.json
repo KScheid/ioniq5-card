@@ -1,7 +1,7 @@
 {
   "name": "ioniq5-card",
-  "version": "1.1.0",
-  "description": "Compact, Bubble Card-style Home Assistant card for the Hyundai / Kia Connect (kia_uvo) integration.",
+  "version": "1.2.0",
+  "description": "Compact, Bubble Card-style Home Assistant card for Hyundai / Kia EVs (kia_uvo or the US ha_kia_hyundai integration).",
   "type": "module",
   "private": true,
   "main": "dist/ioniq5-card.js",
