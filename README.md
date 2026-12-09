@@ -1,5 +1,5 @@
 ## Disclaimer
-This was a quick project built by Claude, and by downloading you agree to use at your own risk and that I am not responsible for any consequences that result from the adoption of code that has not been manually reviewed.
+This was a quick project built by Claude, and by downloading you agree to use at your own risk and that you are solely responsible for any consequences that result from the adoption of code that has not been manually reviewed.
 
 # Ioniq 5 Card
 
