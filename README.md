@@ -31,6 +31,7 @@ surfaces and theme-aware colours, with a warm accent.
 - **Status buttons** for warnings (open doors, tires, key fob, fluids), lock, climate, 12V
   battery, location, temperature, odometer, battery health and last update. Tap any button for
   its details.
+- **Paintable Ioniq 5 picture**, with every factory Ioniq 5 color as a preset, or any hex color.
 - **Remote climate start and stop** from a status button. Tap it twice to confirm, so a stray tap
   can't start the car.
 - **Refresh button** that pulls the latest status Hyundai/Kia already has. It never wakes the car,
@@ -60,14 +61,43 @@ HACS adds the dashboard resource for you.
 
 1. Copy `dist/ioniq5-card.js` to `/config/www/ioniq5-card.js`.
 2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**, enter
-   `/local/ioniq5-card.js?v=1.2.0` and choose **JavaScript module**.
+   `/local/ioniq5-card.js?v=1.3.0` and choose **JavaScript module**.
 3. Hard-refresh the browser.
 
-### Optional car image
+### Car image and paint color
 
-The card ships with a simple built-in drawing. To use your own picture, put a transparent PNG or
-WebP side view in `/config/www/` and point `image:` at it. `examples/ioniq5.webp` is a sample
-whose lamp positions match the example config below.
+The card has two built-in pictures:
+
+- **`image: drawing`** (default): a simple drawing.
+- **`image: ioniq5`**: a detailed Ioniq 5 picture you can repaint with `paint:`. Its headlight,
+  taillight and charge-port positions are already set.
+
+```yaml
+type: custom:ioniq5-card
+image: ioniq5
+paint: digital_teal      # a preset below, or any hex color like "#3fa9f5"
+```
+
+Setting `paint:` without `image:` also picks the Ioniq 5 picture. In the visual editor, both are
+dropdowns, and you can type a hex color into the paint box.
+
+| Preset | Color | Preset | Color |
+|---|---|---|---|
+| `atlas_white` | Atlas White | `gravity_gold` | Gravity Gold Matte |
+| `cyber_gray` | Cyber Gray Metallic | `mystic_olive` | Mystic Olive Green |
+| `phantom_black` | Phantom Black Pearl | `ecotronic_gray` | Ecotronic Gray Matte |
+| `abyss_black` | Abyss Black Pearl | `ultimate_red` | Ultimate Red Metallic |
+| `shooting_star` | Shooting Star (matte gray) | `cosmic_blue` | Cosmic Blue |
+| `lucid_blue` | Lucid Blue Pearl | `sage_silver` | Sage Silver Matte |
+| `digital_teal` | Digital Teal Pearl | `performance_blue` | Performance Blue Matte (N) |
+| `soultronic_orange` | Soultronic Orange (N) | | |
+
+The preset colors are close approximations, not official paint codes. Matte presets get softer
+highlights. A custom hex is painted glossy.
+
+**Your own picture:** put a transparent PNG or WebP side view in `/config/www/` and set `image:`
+to its URL, e.g. `/local/mycar.png`. `paint:` doesn't apply to your own pictures. See
+"Positioning lamps on your own image" to line up the lights.
 
 ## Quick start
 
@@ -75,16 +105,13 @@ whose lamp positions match the example config below.
 type: custom:ioniq5-card
 ```
 
-With a custom image:
+With the paintable Ioniq 5 picture:
 
 ```yaml
 type: custom:ioniq5-card
-image: /local/ioniq5.webp
+image: ioniq5
+paint: gravity_gold
 car_position: left
-headlight_position: 95.3% 50.9% 5%
-taillight_position: 4.3% 41.4%
-charge_port_position: 8.4% 43.1%
-lights: auto
 ```
 
 ## Configuration
@@ -97,11 +124,12 @@ Every option is optional.
 | `device` | first vehicle found | Device ID of the car to show, if you have several |
 | `integration` | detected | `kia_uvo` or `ha_kia_hyundai`, only if detection guesses wrong |
 | `prefix` | detected | Fallback entity prefix, e.g. `ioniq_5` for `sensor.ioniq_5_ev_battery_level` (or `sensor.ioniq_5_ev_battery` on `ha_kia_hyundai`) |
-| `image` | built-in drawing | URL of a transparent side-view image |
+| `image` | `drawing` | `drawing`, `ioniq5` (paintable), or the URL of your own transparent side-view image |
+| `paint` | none | Paint color for the `ioniq5` picture: a preset name or a hex color |
 | `car_position` | `right` | `left` puts the car on the left and the text on the right |
-| `headlight_position` | built-in drawing only | `x% y% [width%]` on the image; separate several lamps with commas |
-| `taillight_position` | built-in drawing only | `x% y% [width%]` |
-| `charge_port_position` | built-in drawing only | `x% y%`; glows when plugged in and pulses while charging |
+| `headlight_position` | set for both built-in pictures | `x% y% [width%]` on the image; separate several lamps with commas |
+| `taillight_position` | set for both built-in pictures | `x% y% [width%]` |
+| `charge_port_position` | set for both built-in pictures | `x% y%`; glows when plugged in and pulses while charging |
 | `lights` | `auto` | `auto` (follows dark mode), `on` or `off` |
 | `accent_color` | `#e8964a` | Battery fill, charging glow, status dot, active buttons |
 | `chips` | all, in the order below | Which status buttons to show, and in what order |
