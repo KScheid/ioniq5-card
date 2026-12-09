@@ -1,59 +1,77 @@
 /*
- * Ioniq 5 Card — a compact, Bubble Card–style status card for the
- * Hyundai / Kia Connect (kia_uvo) Home Assistant integration.
+ * Ioniq 5 Card — a compact, Bubble Card–style status card for Hyundai / Kia EVs in
+ * Home Assistant. Works with either integration:
+ *   - Hyundai / Kia Connect (kia_uvo)                    — most regions
+ *   - Kia / Hyundai / Genesis US (ha_kia_hyundai)       — US-registered cars
  *
  *   type: custom:ioniq5-card
  *
- * Every option is optional. Entities are discovered automatically from the
- * kia_uvo integration; anything your account does not expose is simply hidden.
+ * Every option is optional. Entities are discovered automatically; anything your
+ * account does not expose is simply hidden.
  */
 
-const IONIQ5_CARD_VERSION = '1.1.0';
+const IONIQ5_CARD_VERSION = '1.2.0';
 
 const ICONS = __ICONS__;
 
-/* slot: [domain, kia_uvo translation_key, default entity-id suffix] */
+const KIA_UVO = 'kia_uvo';
+const US = 'ha_kia_hyundai';
+const PLATFORMS = [KIA_UVO, US];
+
+/*
+ * slot: [domain, kia_uvo translation_key, kia_uvo entity-id suffix, ha_kia_hyundai entity-id suffix]
+ * ha_kia_hyundai has no translation keys; its entity IDs are "<car name> <entity name>", slugified.
+ * null means that integration doesn't provide the entity.
+ */
 const SLOTS = {
-  battery:         ['sensor', 'ev_battery_percentage', 'ev_battery_level'],
-  range:           ['sensor', 'ev_driving_range', 'ev_range'],
-  total_range:     ['sensor', 'total_driving_range', 'total_driving_range'],
-  charging:        ['binary_sensor', 'ev_battery_is_charging', 'ev_battery_charge'],
-  plugged:         ['binary_sensor', 'ev_battery_is_plugged_in', 'ev_battery_plug'],
-  charge_time:     ['sensor', 'ev_estimated_current_charge_duration', 'estimated_charge_duration'],
-  charge_power:    ['sensor', 'ev_charging_power', 'ev_charging_power'],
-  limit_ac:        ['number', 'ev_charge_limits_ac', 'ac_charging_limit'],
-  limit_dc:        ['number', 'ev_charge_limits_dc', 'dc_charging_limit'],
-  lock:            ['lock', 'door_lock', 'door_lock'],
-  unlocked:        ['binary_sensor', 'is_locked', 'locked'],
-  climate_on:      ['binary_sensor', 'air_control_is_on', 'air_conditioner'],
-  set_temp:        ['sensor', 'air_temperature', 'set_temperature'],
-  defrost:         ['binary_sensor', 'defrost_is_on', 'defrost'],
-  engine:          ['binary_sensor', 'engine_is_running', 'engine'],
-  aux_battery:     ['sensor', 'car_battery_percentage', 'car_battery_level'],
-  aux_fault:       ['binary_sensor', 'battery_auxiliary_fail_warning_is_on', '12v_battery_fault'],
-  outside_temp:    ['sensor', 'outside_temperature', 'outside_temperature'],
-  odometer:        ['sensor', 'odometer', 'odometer'],
-  soh:             ['sensor', 'ev_battery_soh_percentage', 'ev_battery_state_of_health'],
-  tires:           ['binary_sensor', 'tire_pressure_all_warning_is_on', 'tire_pressure_all'],
-  smart_key:       ['binary_sensor', 'smart_key_battery_warning_is_on', 'smart_key_battery_warning'],
-  washer:          ['binary_sensor', 'washer_fluid_warning_is_on', 'washer_fluid_warning'],
-  brake_fluid:     ['binary_sensor', 'brake_fluid_warning_is_on', 'brake_fluid_warning'],
-  location:        ['device_tracker', 'location', 'location'],
-  geocode:         ['sensor', 'geocode_name', 'geocoded_location'],
-  updated:         ['sensor', 'last_updated_at', 'last_updated_at'],
-  door_fl:         ['binary_sensor', 'front_left_door_is_open', 'front_left_door'],
-  door_fr:         ['binary_sensor', 'front_right_door_is_open', 'front_right_door'],
-  door_rl:         ['binary_sensor', 'back_left_door_is_open', 'back_left_door'],
-  door_rr:         ['binary_sensor', 'back_right_door_is_open', 'back_right_door'],
-  trunk:           ['binary_sensor', 'trunk_is_open', 'trunk'],
-  hood:            ['binary_sensor', 'hood_is_open', 'hood'],
-  sunroof:         ['binary_sensor', 'sunroof_is_open', 'sunroof'],
-  charge_port:     ['binary_sensor', 'ev_charge_port_door_is_open', 'ev_charge_port'],
-  win_fl:          ['binary_sensor', 'front_left_window_is_open', 'front_left_window'],
-  win_fr:          ['binary_sensor', 'front_right_window_is_open', 'front_right_window'],
-  win_rl:          ['binary_sensor', 'back_left_window_is_open', 'back_left_window'],
-  win_rr:          ['binary_sensor', 'back_right_window_is_open', 'back_right_window'],
+  battery:         ['sensor', 'ev_battery_percentage', 'ev_battery_level', 'ev_battery'],
+  range:           ['sensor', 'ev_driving_range', 'ev_range', 'range_by_ev'],
+  total_range:     ['sensor', 'total_driving_range', 'total_driving_range', 'range_total'],
+  charging:        ['binary_sensor', 'ev_battery_is_charging', 'ev_battery_charge', 'charging'],
+  plugged:         ['binary_sensor', 'ev_battery_is_plugged_in', 'ev_battery_plug', 'plugged_in'],
+  charge_time:     ['sensor', 'ev_estimated_current_charge_duration', 'estimated_charge_duration', 'estimated_current_charge_duration'],
+  charge_power:    ['sensor', 'ev_charging_power', 'ev_charging_power', null],
+  limit_ac:        ['number', 'ev_charge_limits_ac', 'ac_charging_limit', 'ac_charging_limit'],
+  limit_dc:        ['number', 'ev_charge_limits_dc', 'dc_charging_limit', 'dc_charging_limit'],
+  lock:            ['lock', 'door_lock', 'door_lock', 'door_lock'],
+  unlocked:        ['binary_sensor', 'is_locked', 'locked', 'locked'],
+  climate_on:      ['binary_sensor', 'air_control_is_on', 'air_conditioner', 'hvac'],
+  set_temp:        ['sensor', 'air_temperature', 'set_temperature', 'set_temperature'],
+  defrost:         ['binary_sensor', 'defrost_is_on', 'defrost', 'defroster'],
+  engine:          ['binary_sensor', 'engine_is_running', 'engine', 'engine'],
+  aux_battery:     ['sensor', 'car_battery_percentage', 'car_battery_level', '12v_battery'],
+  aux_fault:       ['binary_sensor', 'battery_auxiliary_fail_warning_is_on', '12v_battery_fault', null],
+  outside_temp:    ['sensor', 'outside_temperature', 'outside_temperature', null],
+  odometer:        ['sensor', 'odometer', 'odometer', 'odometer'],
+  soh:             ['sensor', 'ev_battery_soh_percentage', 'ev_battery_state_of_health', null],
+  tires:           ['binary_sensor', 'tire_pressure_all_warning_is_on', 'tire_pressure_all', 'tire_pressure_all'],
+  smart_key:       ['binary_sensor', 'smart_key_battery_warning_is_on', 'smart_key_battery_warning', null],
+  washer:          ['binary_sensor', 'washer_fluid_warning_is_on', 'washer_fluid_warning', null],
+  brake_fluid:     ['binary_sensor', 'brake_fluid_warning_is_on', 'brake_fluid_warning', null],
+  location:        ['device_tracker', 'location', 'location', 'location'],
+  geocode:         ['sensor', 'geocode_name', 'geocoded_location', null],
+  updated:         ['sensor', 'last_updated_at', 'last_updated_at', 'last_synced_to_cloud'],
+  door_fl:         ['binary_sensor', 'front_left_door_is_open', 'front_left_door', 'door_front_left'],
+  door_fr:         ['binary_sensor', 'front_right_door_is_open', 'front_right_door', 'door_front_right'],
+  door_rl:         ['binary_sensor', 'back_left_door_is_open', 'back_left_door', 'door_rear_left'],
+  door_rr:         ['binary_sensor', 'back_right_door_is_open', 'back_right_door', 'door_rear_right'],
+  trunk:           ['binary_sensor', 'trunk_is_open', 'trunk', 'trunk'],
+  hood:            ['binary_sensor', 'hood_is_open', 'hood', 'hood'],
+  sunroof:         ['binary_sensor', 'sunroof_is_open', 'sunroof', null],
+  charge_port:     ['binary_sensor', 'ev_charge_port_door_is_open', 'ev_charge_port', null],
+  win_fl:          ['binary_sensor', 'front_left_window_is_open', 'front_left_window', null],
+  win_fr:          ['binary_sensor', 'front_right_window_is_open', 'front_right_window', null],
+  win_rl:          ['binary_sensor', 'back_left_window_is_open', 'back_left_window', null],
+  win_rr:          ['binary_sensor', 'back_right_window_is_open', 'back_right_window', null],
+  /* ha_kia_hyundai only: remote start/stop buttons and its "API Action In Progress" sensor */
+  remote_start:    ['button', null, null, 'remote_start'],
+  remote_stop:     ['button', null, null, 'remote_stop'],
+  api_action:      ['sensor', null, null, 'api_action_in_progress'],
 };
+
+/* How long the "Tap to start" confirmation waits, and how long we show "Starting…" at most */
+const CONFIRM_MS = 4000;
+const PENDING_MS = 120000;
 
 const OPENINGS = {
   door_fl: 'Driver door', door_fr: 'Passenger door', door_rl: 'Rear door', door_rr: 'Rear door',
@@ -61,7 +79,7 @@ const OPENINGS = {
   win_fl: 'Window', win_fr: 'Window', win_rl: 'Window', win_rr: 'Window',
 };
 
-const DEFAULT_CHIPS = ['alerts', 'lock', 'climate', 'aux_battery', 'location', 'outside_temp', 'odometer', 'soh', 'updated'];
+const DEFAULT_CHIPS = ['alerts', 'remote', 'lock', 'climate', 'aux_battery', 'location', 'outside_temp', 'odometer', 'soh', 'updated'];
 
 /* An original, stylised crossover — swap in a photo of your own car with `image:` */
 const CAR_SVG = `
@@ -479,6 +497,7 @@ const STYLES = css`
   .chip.active svg { fill: var(--ev-accent); opacity: 1; }
   .chip.stale { opacity: .7; }
   .chip.spin svg { animation: spin 1s linear infinite; }
+  .chip.confirm { animation: chip-in .45s cubic-bezier(.2, .8, .2, 1) both, nudge 1s ease-in-out infinite; }
 
   .unavailable .hero, .unavailable .pill { opacity: .5; }
   .debug { font: 11px/1.35 ui-monospace, Menlo, monospace; padding: 4px 6px 8px; user-select: text; -webkit-user-select: text; overflow-x: auto; }
@@ -500,6 +519,7 @@ const STYLES = css`
   @keyframes level-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes chip-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ev-warn) 40%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ev-warn) 0%, transparent); } }
   @keyframes lamp-on { 0% { opacity: 0; } 12% { opacity: .9; } 18% { opacity: .15; } 30% { opacity: 1; } 100% { opacity: 1; } }
 
   @media (prefers-reduced-motion: reduce) {
@@ -532,23 +552,27 @@ class Ioniq5Card extends HTMLElement {
       aux_battery_warning: 'Warn when 12V battery is below',
       chips: 'Chips (comma separated)',
       lights: 'Headlight & taillight',
+      confirm_remote: 'Tap twice to start or stop climate',
+      climate_temperature: 'Climate temperature (kia_uvo only)',
     };
     return {
       schema: [
-        { name: 'device', selector: { device: { integration: 'kia_uvo' } } },
+        { name: 'device', selector: { device: { filter: PLATFORMS.map((integration) => ({ integration })) } } },
         { name: 'name', selector: { text: {} } },
         { name: 'image', selector: { text: {} } },
         { name: 'accent_color', selector: { text: {} } },
         { name: 'lights', selector: { select: { mode: 'dropdown', options: [
           { value: 'auto', label: 'On in dark mode' }, { value: 'on', label: 'Always on' }, { value: 'off', label: 'Off' }] } } },
         { name: 'aux_battery_warning', selector: { number: { min: 0, max: 100, mode: 'box', unit_of_measurement: '%' } } },
+        { name: 'confirm_remote', selector: { boolean: {} } },
+        { name: 'climate_temperature', selector: { number: { min: 16, max: 85, step: 0.5, mode: 'box' } } },
       ],
       computeLabel: (s) => labels[s.name] || s.name,
     };
   }
 
   setConfig(config) {
-    this._config = { aux_battery_warning: 60, ...(config || {}) };
+    this._config = { aux_battery_warning: 60, confirm_remote: true, ...(config || {}) };
     this._map = null;
     this._sig = null;
     this._chipSig = null;
@@ -562,7 +586,12 @@ class Ioniq5Card extends HTMLElement {
   connectedCallback() {
     this._tick = setInterval(() => { this._chipSig = null; this._sig = null; if (this._hass) this.hass = this._hass; }, 60000);
   }
-  disconnectedCallback() { clearInterval(this._tick); if (this._ro) this._ro.disconnect(); }
+  disconnectedCallback() {
+    clearInterval(this._tick);
+    clearTimeout(this._confirmTimer);
+    clearTimeout(this._pendTimer);
+    if (this._ro) this._ro.disconnect();
+  }
 
   /* where the headlamp sits inside the hero, so the beam can start there */
   _placeBeam() {
@@ -583,31 +612,53 @@ class Ioniq5Card extends HTMLElement {
 
   _discover(hass) {
     const cfg = this._config;
-    const regs = hass.entities ? Object.values(hass.entities).filter((e) => e.platform === 'kia_uvo') : [];
+    const regs = hass.entities ? Object.values(hass.entities).filter((e) => PLATFORMS.includes(e.platform)) : [];
+    const isBattery = (e) => e.entity_id.startsWith('sensor.') && (e.platform === KIA_UVO
+      ? e.translation_key === 'ev_battery_percentage'
+      : e.entity_id.endsWith('_ev_battery'));
     let deviceId = cfg.device;
     if (!deviceId) {
-      const b = regs.find((e) => e.translation_key === 'ev_battery_percentage' && e.entity_id.startsWith('sensor.'));
+      const b = regs.find(isBattery);
       deviceId = b && b.device_id;
     }
     const mine = deviceId ? regs.filter((e) => e.device_id === deviceId) : regs;
+
+    // Which integration this car comes from. Without the entity registry, guess from entity IDs.
+    let platform = cfg.integration || ((mine.find(isBattery) || mine[0] || {}).platform);
+    if (!platform) {
+      const ids = Object.keys(hass.states);
+      platform = !ids.some((id) => /^sensor\..+_ev_battery_level$/.test(id)) &&
+        ids.some((id) => /^sensor\..+_ev_battery$/.test(id)) ? US : KIA_UVO;
+    }
+    const us = platform === US;
+
     const byKey = {};
-    for (const e of mine) if (e.translation_key) byKey[`${e.entity_id.split('.')[0]}:${e.translation_key}`] = e.entity_id;
+    if (!us) for (const e of mine) if (e.translation_key) byKey[`${e.entity_id.split('.')[0]}:${e.translation_key}`] = e.entity_id;
 
     let prefix = cfg.prefix;
     if (!prefix) {
-      const bid = byKey['sensor:ev_battery_percentage'] ||
-        Object.keys(hass.states).find((id) => /^sensor\..+_ev_battery_level$/.test(id));
-      if (bid) prefix = bid.split('.')[1].replace(/_ev_battery_level$/, '');
+      const re = us ? /^sensor\.(.+)_ev_battery$/ : /^sensor\.(.+)_ev_battery_level$/;
+      const reg = mine.find(isBattery);
+      const bid = (us ? reg && reg.entity_id : byKey['sensor:ev_battery_percentage']) ||
+        Object.keys(hass.states).find((id) => re.test(id));
+      const m = bid && bid.match(re);
+      if (m) prefix = m[1];
     }
 
+    const mineIds = mine.map((e) => e.entity_id);
     const map = {};
-    for (const [slot, [dom, tk, suffix]] of Object.entries(SLOTS)) {
-      const guess = prefix ? `${dom}.${prefix}_${suffix}` : null;
-      map[slot] = (cfg.entities && cfg.entities[slot]) || byKey[`${dom}:${tk}`] ||
+    for (const [slot, [dom, tk, suffix, usSuffix]] of Object.entries(SLOTS)) {
+      const sfx = us ? usSuffix : suffix;
+      const guess = prefix && sfx ? `${dom}.${prefix}_${sfx}` : null;
+      let id = (cfg.entities && cfg.entities[slot]) || (!us && tk && byKey[`${dom}:${tk}`]) ||
         (guess && hass.states[guess] ? guess : null);
+      // ha_kia_hyundai: if the car's entities were renamed with a different prefix, match the end of the ID
+      if (!id && us && sfx) id = mineIds.find((x) => x.startsWith(`${dom}.`) && x.endsWith(`_${sfx}`));
+      map[slot] = id || null;
     }
     if (!deviceId && map.battery && hass.entities && hass.entities[map.battery]) deviceId = hass.entities[map.battery].device_id;
     const dev = deviceId && hass.devices ? hass.devices[deviceId] : null;
+    this._platform = platform;
     this._deviceId = deviceId;
     this._deviceName = dev ? (dev.name_by_user || dev.name) : null;
     this._map = map;
@@ -716,6 +767,7 @@ class Ioniq5Card extends HTMLElement {
       if (!t) return;
       const act = t.dataset.act;
       if (act === 'refresh') return this._refresh(t);
+      if (act === 'remote') return this._remote();
       if (act === 'hero') return this._moreInfo(this._map.location || this._map.battery);
       if (act === 'battery') return this._moreInfo(this._map.battery);
       if (act === 'entity') return this._moreInfo(t.dataset.entity);
@@ -739,13 +791,104 @@ class Ioniq5Card extends HTMLElement {
   }
 
   _refresh(chip) {
-    if (!this._hass || !this._deviceId) return this._moreInfo(this._map.updated);
+    if (!this._hass) return;
+    const us = this._platform === US;
+    if (us ? !this._map.battery : !this._deviceId) return this._moreInfo(this._map.updated);
     this._haptic();
     chip.classList.add('spin');
-    // `update` pulls Hyundai's cached status; it does not wake the car (force_update would).
-    this._hass.callService('kia_uvo', 'update', { device_id: this._deviceId })
-      .catch(() => {})
+    // Both calls only re-read the status Hyundai/Kia already has in the cloud; neither wakes the car.
+    //  - kia_uvo: `update` (never `force_update`)
+    //  - ha_kia_hyundai: refreshing any of its entities re-polls the cached status
+    //    (never its "Request Wake Up from Car" button)
+    const call = us
+      ? this._hass.callService('homeassistant', 'update_entity', { entity_id: this._map.battery })
+      : this._hass.callService(KIA_UVO, 'update', { device_id: this._deviceId });
+    call.catch(() => {})
       .finally(() => setTimeout(() => chip.classList.remove('spin'), 900));
+  }
+
+  /* ---------- remote climate ---------- */
+
+  _canRemote() {
+    const h = this._hass;
+    if (!h) return false;
+    if (this._platform === US) return !!this._map.remote_start;
+    // kia_uvo: only if the integration offers the service (hass.services is missing in some test harnesses)
+    return !!this._deviceId && (!h.services || !!(h.services[KIA_UVO] && h.services[KIA_UVO].start_climate));
+  }
+
+  /* Text for a remote command that's still running, or null */
+  _busy() {
+    const p = this._pending;
+    if (p) {
+      const on = this._on('climate_on') === true;
+      if (on === p.want || Date.now() > p.until) {
+        this._pending = null;
+        clearTimeout(this._pendTimer);
+      } else return p.want ? 'Starting…' : 'Stopping…';
+    }
+    // ha_kia_hyundai reports its own in-flight commands ("None" when idle, which _ok treats as empty)
+    if (this._ok(this._s('api_action'))) return 'Working…';
+    return null;
+  }
+
+  _remote() {
+    if (!this._canRemote() || this._busy()) return;
+    const on = this._on('climate_on') === true;
+    if (this._config.confirm_remote !== false && !this._confirm) {
+      this._confirm = true;
+      this._haptic('warning');
+      clearTimeout(this._confirmTimer);
+      this._confirmTimer = setTimeout(() => { this._confirm = false; this._renderChips(); }, CONFIRM_MS);
+      return this._renderChips();
+    }
+    this._confirm = false;
+    clearTimeout(this._confirmTimer);
+    this._haptic('success');
+    const want = !on;
+    this._pending = { want, until: Date.now() + PENDING_MS };
+    clearTimeout(this._pendTimer);
+    this._pendTimer = setTimeout(() => this._renderChips(), PENDING_MS + 500);
+    this._renderChips();
+    this._callRemote(want).catch((err) => {
+      this._pending = null;
+      this._renderChips();
+      // Home Assistant shows its own toast for failed service calls; this covers our own errors.
+      if (err && err.cardMessage) {
+        this.dispatchEvent(new CustomEvent('hass-notification',
+          { detail: { message: err.cardMessage }, bubbles: true, composed: true }));
+      }
+    });
+  }
+
+  _callRemote(start) {
+    const h = this._hass;
+    if (this._platform === US) {
+      // The integration's own buttons use the climate settings chosen on its device page
+      // (temperature, defrost, seat and steering-wheel heat).
+      const id = start ? this._map.remote_start : this._map.remote_stop;
+      if (!id) return Promise.reject(Object.assign(new Error(), { cardMessage: 'Remote start button not found for this car' }));
+      return h.callService('button', 'press', { entity_id: id });
+    }
+    if (!start) return h.callService(KIA_UVO, 'stop_climate', { device_id: this._deviceId });
+    const cfg = this._config;
+    return h.callService(KIA_UVO, 'start_climate', {
+      device_id: this._deviceId,
+      climate: true,
+      temperature: this._climateTemp(),
+      heating: false,
+      defrost: !!cfg.climate_defrost,
+      duration: cfg.climate_duration ?? 10,
+    });
+  }
+
+  _climateTemp() {
+    const t = parseFloat(this._config.climate_temperature);
+    if (Number.isFinite(t)) return t;
+    const set = this._num('set_temp');
+    if (set != null) return set;
+    const unit = this._hass.config && this._hass.config.unit_system && this._hass.config.unit_system.temperature;
+    return unit === '°F' ? 72 : 21;
   }
 
   _tween(key, el, to, digits = 0) {
@@ -931,8 +1074,21 @@ class Ioniq5Card extends HTMLElement {
           }
           break;
         }
+        case 'remote': {
+          if (!this._canRemote()) break;
+          const on = this._on('climate_on') === true;
+          const t = this._num('set_temp');
+          const busy = this._busy();
+          if (busy) add({ icon: 'refresh', text: busy, cls: 'active spin', act: 'none' });
+          else if (this._confirm) add({ icon: on ? 'carOff' : 'carKey', text: on ? 'Tap to stop' : 'Tap to start', cls: 'warn confirm', act: 'remote' });
+          else if (on) add({ icon: 'carOff', text: t != null ? `Climate ${this._fmt(t)}° · Stop` : 'Stop climate', cls: 'active', act: 'remote' });
+          else add({ icon: 'carKey', text: 'Start climate', act: 'remote' });
+          break;
+        }
         case 'climate': {
-          if (this._on('climate_on') === true) {
+          // The remote chip already shows "Climate 72° · Stop" while it's running
+          const remoteShown = order.includes('remote') && this._canRemote();
+          if (this._on('climate_on') === true && !remoteShown) {
             const t = this._num('set_temp');
             add({ icon: 'fan', text: t != null ? `Climate ${this._fmt(t)}°` : 'Climate on', cls: 'active',
               entity: this._map.climate_on });
@@ -991,10 +1147,12 @@ class Ioniq5Card extends HTMLElement {
       const cls = !id || !st ? 'miss' : BAD.has(String(st.state).toLowerCase()) ? 'unk' : 'ok';
       return `<tr class="${cls}"><td>${slot}</td><td>${esc(val)}</td><td class="eid">${esc(id || '')}</td></tr>`;
     }).join('');
-    this._el.debug.innerHTML = `<div class="dbg-head">Vehicle device: ${esc(this._deviceId || 'not found')} — red: no entity · grey: unknown/unavailable</div><table>${rows}</table>`;
+    this._el.debug.innerHTML = `<div class="dbg-head">Integration: ${esc(this._platform || '?')} · vehicle device: ${esc(this._deviceId || 'not found')} — red: no entity · grey: unknown/unavailable</div><table>${rows}</table>`;
   }
 
-  _renderChips(ctx) {
+  _renderChips(ctx = this._ctx) {
+    if (!ctx || !this._el) return;
+    this._ctx = ctx;
     this._renderDebug();
     const chips = this._chipModel(ctx);
     const sig = JSON.stringify(chips);
@@ -1004,7 +1162,7 @@ class Ioniq5Card extends HTMLElement {
     this._el.chipsScroll.classList.toggle('empty', chips.length === 0);
     this._el.chips.innerHTML = chips.map((c, i) => `
       <div class="chip ${c.cls || ''}" data-act="${c.act || 'entity'}" data-entity="${esc(c.entity || '')}"
-           style="animation-delay:${first ? i * 45 : 0}ms${first ? '' : ';animation:none'}">
+           style="animation-delay:${first ? i * 45 : 0}ms${first ? '' : String(c.cls).includes('confirm') ? ';animation:nudge 1s ease-in-out infinite' : ';animation:none'}">
         ${icon(c.icon)}<span>${c.html ? c.text : esc(c.text)}</span>
       </div>`).join('');
   }
@@ -1017,9 +1175,9 @@ if (!window.customCards.some((c) => c.type === 'ioniq5-card')) {
   window.customCards.push({
     type: 'ioniq5-card',
     name: 'Ioniq 5 Card',
-    description: 'Compact Bubble-style EV status card for the Hyundai / Kia Connect integration.',
+    description: 'Compact Bubble-style EV status card for Hyundai / Kia (kia_uvo, or ha_kia_hyundai for US cars), with remote climate start.',
     preview: true,
-    documentationURL: 'https://github.com/Hyundai-Kia-Connect/kia_uvo',
+    documentationURL: 'https://github.com/KScheid/ioniq5-card',
   });
 }
 

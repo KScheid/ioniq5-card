@@ -3,8 +3,12 @@ This was a quick project built by Claude, and by downloading you agree to use at
 
 # Ioniq 5 Card
 
-A compact, mobile-friendly Home Assistant dashboard card for EVs that use the
-[Hyundai / Kia Connect](https://github.com/Hyundai-Kia-Connect/kia_uvo) (`kia_uvo`) integration.
+A compact, mobile-friendly Home Assistant dashboard card for Hyundai / Kia EVs. It works with
+either integration:
+
+- **[Hyundai / Kia Connect](https://github.com/Hyundai-Kia-Connect/kia_uvo)** (`kia_uvo`), for most regions.
+- **[Kia / Hyundai / Genesis US](https://github.com/MarcusTaz/ha_kia_hyundai_USA)** (`ha_kia_hyundai`),
+  for US-registered cars. This is the better choice for a US Hyundai.
 Its look is inspired by [Bubble Card](https://github.com/Clooos/Bubble-Card): pill shapes, soft
 surfaces and theme-aware colours, with a warm accent.
 
@@ -13,8 +17,8 @@ surfaces and theme-aware colours, with a warm accent.
 
 **Features**
 
-- **Finds your car's entities automatically** from the `kia_uvo` integration, even if you've
-  renamed them. Anything your Bluelink / Kia Connect account doesn't report is hidden.
+- **Finds your car's entities automatically** from `kia_uvo` or `ha_kia_hyundai`, and works out
+  which one you use. Anything your Bluelink / Kia Connect account doesn't report is hidden.
 - **Range, status and car image** at the top: charging power, Ready, Climate on, Plugged in or
   Parked · location.
 - **Battery bar in Bubble Card's slider style**, with a charge-limit marker and an
@@ -27,8 +31,10 @@ surfaces and theme-aware colours, with a warm accent.
 - **Status buttons** for warnings (open doors, tires, key fob, fluids), lock, climate, 12V
   battery, location, temperature, odometer, battery health and last update. Tap any button for
   its details.
-- **Refresh button** that pulls the latest status Hyundai/Kia already has (`kia_uvo.update`). It
-  never sends a *force* update, which would wake the car and drain its 12V battery.
+- **Remote climate start and stop** from a status button. Tap it twice to confirm, so a stray tap
+  can't start the car.
+- **Refresh button** that pulls the latest status Hyundai/Kia already has. It never wakes the car,
+  which would drain its 12V battery.
 - **No runtime dependencies:** one JavaScript file with the icons built in.
 
 > Not affiliated with or endorsed by Hyundai, Kia or the Bubble Card project.
@@ -36,8 +42,8 @@ surfaces and theme-aware colours, with a warm accent.
 
 ## Requirements
 
-You need Home Assistant 2024.8 or newer and the `kia_uvo` integration, set up and reporting your
-vehicle. See **[docs/SETUP.md](docs/SETUP.md)** for every dependency, installation step and
+You need Home Assistant 2024.8 or newer and one of the two integrations above, set up and reporting
+your vehicle. See **[docs/SETUP.md](docs/SETUP.md)** for every dependency, installation step and
 troubleshooting tip.
 
 ## Installation
@@ -54,7 +60,7 @@ HACS adds the dashboard resource for you.
 
 1. Copy `dist/ioniq5-card.js` to `/config/www/ioniq5-card.js`.
 2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**, enter
-   `/local/ioniq5-card.js?v=1.1.0` and choose **JavaScript module**.
+   `/local/ioniq5-card.js?v=1.2.0` and choose **JavaScript module**.
 3. Hard-refresh the browser.
 
 ### Optional car image
@@ -88,8 +94,9 @@ Every option is optional.
 | Option | Default | Description |
 |---|---|---|
 | `name` | the car's name in HA | Label above the status line |
-| `device` | first `kia_uvo` vehicle found | Device ID of the car to show, if you have several |
-| `prefix` | detected | Fallback entity prefix, e.g. `ioniq_5` for `sensor.ioniq_5_ev_battery_level` |
+| `device` | first vehicle found | Device ID of the car to show, if you have several |
+| `integration` | detected | `kia_uvo` or `ha_kia_hyundai`, only if detection guesses wrong |
+| `prefix` | detected | Fallback entity prefix, e.g. `ioniq_5` for `sensor.ioniq_5_ev_battery_level` (or `sensor.ioniq_5_ev_battery` on `ha_kia_hyundai`) |
 | `image` | built-in drawing | URL of a transparent side-view image |
 | `car_position` | `right` | `left` puts the car on the left and the text on the right |
 | `headlight_position` | built-in drawing only | `x% y% [width%]` on the image; separate several lamps with commas |
@@ -100,18 +107,31 @@ Every option is optional.
 | `chips` | all, in the order below | Which status buttons to show, and in what order |
 | `aux_battery_warning` | `60` | The 12V button turns red below this % |
 | `show_ok` | `false` | Also show "All closed", "Tires OK", and Health when it has no value |
+| `confirm_remote` | `true` | Tap the climate button twice to start or stop. `false` acts on the first tap |
+| `climate_temperature` | car's set temperature, else 72 °F / 21 °C | Temperature for remote start (`kia_uvo` only) |
+| `climate_duration` | `10` | Minutes of remote climate (`kia_uvo` only) |
+| `climate_defrost` | `false` | Front defrost with remote climate (`kia_uvo` only) |
 | `debug` | `false` | Shows a table of every entity the card looks for and its state |
 | `entities` | auto | Override individual entities (see below) |
 
 ### Status buttons (`chips`)
 
-`alerts`, `lock`, `climate`, `aux_battery`, `location`, `outside_temp`, `odometer`, `soh`, `updated`
+`alerts`, `remote`, `lock`, `climate`, `aux_battery`, `location`, `outside_temp`, `odometer`, `soh`, `updated`
 
 - **`alerts`:** open doors, liftgate, hood, sunroof or windows; a charge port left open while
   unplugged; tire pressure, key fob battery, washer fluid and brake fluid warnings. These only
   appear when something is wrong, unless `show_ok` is on.
-- **`climate`:** only appears while climate control or defrost is running.
-- **`updated`:** shows how long ago the car last reported. Tapping it calls `kia_uvo.update`.
+- **`remote`:** **Start climate** when climate is off, **Climate 72° · Stop** while it runs. The first
+  tap changes it to **Tap to start**, and a second tap within 4 seconds sends the command. It then
+  shows **Starting…** until the car reports back. On `ha_kia_hyundai` it presses the integration's
+  own Remote Start / Remote Stop buttons, so it uses the temperature, defrost, seat and
+  steering-wheel settings chosen on the car's device page. On `kia_uvo` it calls
+  `kia_uvo.start_climate` / `stop_climate`. Hidden if your car or account can't remote start.
+  If you set your own `chips:` list, add `remote` to it.
+- **`climate`:** only appears while climate control or defrost is running. With the `remote` button
+  shown, it only shows defrost.
+- **`updated`:** shows how long ago the car last reported. Tapping it re-reads the cached status
+  (`kia_uvo.update`, or a refresh of the `ha_kia_hyundai` entities). It never wakes the car.
 
 ### Entity overrides
 
@@ -127,6 +147,10 @@ entities:
 
 <details>
 <summary>All entity names you can override</summary>
+
+The suffixes below are for `kia_uvo`. On `ha_kia_hyundai` they follow its entity names instead,
+e.g. `sensor.*_ev_battery`, `sensor.*_range_by_ev`, `binary_sensor.*_hvac`,
+`sensor.*_last_synced_to_cloud`. `debug: true` shows exactly what was found.
 
 | Slot | Entity (usual suffix) |
 |---|---|
@@ -145,6 +169,7 @@ entities:
 | `door_fl` `door_fr` `door_rl` `door_rr` | `binary_sensor.*_front_left_door` … |
 | `trunk` `hood` `sunroof` `charge_port` | `binary_sensor.*_trunk` / `*_hood` / `*_sunroof` / `*_ev_charge_port` |
 | `win_fl` `win_fr` `win_rl` `win_rr` | `binary_sensor.*_front_left_window` … |
+| `remote_start` / `remote_stop` / `api_action` | `ha_kia_hyundai` only: `button.*_remote_start` / `button.*_remote_stop` / `sensor.*_api_action_in_progress` |
 
 </details>
 

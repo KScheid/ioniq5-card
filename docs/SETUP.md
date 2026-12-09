@@ -7,7 +7,7 @@ This guide covers everything the card needs, in the order you'll need it.
 | Dependency | Needed? | Why |
 |---|---|---|
 | Home Assistant **2024.8+** | Required | The card's visual editor and the device and entity lookups it relies on |
-| **Hyundai / Kia Connect** integration (`kia_uvo`) | Required | Supplies every sensor the card shows |
+| **One** of: `ha_kia_hyundai` (US cars) or `kia_uvo` (other regions) | Required | Supplies every sensor the card shows |
 | A Hyundai **Bluelink** or Kia **Connect / UVO** account | Required | `kia_uvo` signs in with it |
 | **HACS** | Optional | The easiest way to install both `kia_uvo` and this card, and to get updates |
 | **Bubble Card** | Optional | Not required. If installed, the card follows its theme variables so the two match |
@@ -17,7 +17,27 @@ This guide covers everything the card needs, in the order you'll need it.
 The card itself has **no runtime dependencies**. It's a single JavaScript file with its icons built
 in.
 
-## 1. Install the Hyundai / Kia Connect integration
+## 1. Install an integration
+
+Pick one:
+
+- **US-registered car (e.g. a US Ioniq 5):** use `ha_kia_hyundai`. See 1A.
+- **Anywhere else:** use `kia_uvo`. See 1B.
+
+`kia_uvo` also lists US support, but its US coverage is limited.
+
+### 1A. Kia / Hyundai / Genesis US (`ha_kia_hyundai`)
+
+1. In HACS, open ⋮ → **Custom repositories**, add
+   <https://github.com/MarcusTaz/ha_kia_hyundai_USA> with the type **Integration**, and download it.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → Kia / Hyundai / Genesis US**.
+4. Choose Hyundai and sign in with your Bluelink email, password and PIN.
+5. Open the vehicle device and check the **EV Battery** sensor has a value.
+6. **Optional:** on the same device page, set the climate options (temperature, defrost, seat and
+   steering-wheel heat). The card's **Start climate** button uses them.
+
+### 1B. Hyundai / Kia Connect (`kia_uvo`)
 
 1. Install HACS if you haven't: <https://hacs.xyz/docs/use/>.
 2. In HACS, search for **Kia Uvo / Hyundai Bluelink** and download it. The source is
@@ -39,8 +59,10 @@ to see exactly what was found.
 
 Every request that *wakes* the car (a "force update") draws on its 12V battery, and frequent ones
 can drain it. Keep the integration's force-refresh interval long, or turn it off. The card's
-refresh button deliberately calls `kia_uvo.update`, which only reads the status Hyundai/Kia
-already has and never wakes the car.
+refresh button only reads the status Hyundai/Kia already has and never wakes the car. On
+`ha_kia_hyundai`, avoid pressing its **Request Wake Up from Car** button often.
+
+Remote climate start does wake the car, so the card asks for a second tap before sending it.
 
 ## 2. Install the card
 
@@ -55,7 +77,7 @@ already has and never wakes the car.
 1. Copy `dist/ioniq5-card.js` to `/config/www/`. Create the `www` folder if needed, and restart
    Home Assistant the first time you create it.
 2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**, enter
-   `/local/ioniq5-card.js?v=1.1.0` and choose **JavaScript module**.
+   `/local/ioniq5-card.js?v=1.2.0` and choose **JavaScript module**.
 3. Hard-refresh the browser: Ctrl+Shift+R, or Cmd+Shift+R on a Mac.
 
 If your dashboards are in YAML mode, add the resource to `configuration.yaml` instead:
@@ -63,7 +85,7 @@ If your dashboards are in YAML mode, add the resource to `configuration.yaml` in
 ```yaml
 lovelace:
   resources:
-    - url: /local/ioniq5-card.js?v=1.1.0
+    - url: /local/ioniq5-card.js?v=1.2.0
       type: module
 ```
 
@@ -82,7 +104,7 @@ For a custom car image, copy it to `/config/www/` and see the image options in t
 
 Browsers and the Companion app cache dashboard resources aggressively. After replacing the file:
 
-1. **Change the version** in the resource URL, for example from `?v=1.1.0` to `?v=1.1.1`. Without
+1. **Change the version** in the resource URL, for example from `?v=1.2.0` to `?v=1.2.1`. Without
    this, devices keep using their saved copy.
 2. **Keep only one resource for this card.** Two resources that both load an `ioniq5-card` will
    conflict: the first one to load wins and the other is silently ignored.
@@ -102,4 +124,6 @@ Browsers and the Companion app cache dashboard resources aggressively. After rep
 | A button you expect never appears | Turn on `debug: true`. Red rows mean no entity was found; grey rows mean the entity reports `unknown` (often not supported by your account) |
 | Wrong car shown (several vehicles) | Set `device:` (the visual editor has a picker) |
 | Card didn't change after updating | See **Updating and caching** above |
+| No **Start climate** button | On `ha_kia_hyundai`, check the device has a **Remote Start** button; the integration only adds it if your car supports remote start. If you set `chips:`, add `remote` |
+| Wrong integration detected | Set `integration: ha_kia_hyundai` (or `kia_uvo`) |
 | Lamps not lit | `lights: auto` follows Home Assistant's dark mode; use `lights: on` to test |

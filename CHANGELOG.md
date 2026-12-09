@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- Supports US cars on the `ha_kia_hyundai` integration (MarcusTaz/ha_kia_hyundai_USA), detected automatically alongside `kia_uvo`.
+- New `remote` button: start or stop remote climate, with a tap-twice confirmation (`confirm_remote`) and a "Starting…" state.
+- Refresh on `ha_kia_hyundai` re-reads cached status and never wakes the car.
+- New options: `integration`, `confirm_remote`, `climate_temperature`, `climate_duration`, `climate_defrost`.
+
 ## 1.1.0
 - Optional custom car image with `car_position: left` layout.
 - Headlights and taillights in dark mode, with a headlamp beam across the range and text shadows.
