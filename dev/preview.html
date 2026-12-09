@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ioniq 5 Card — preview</title>
+<style>
+  body { margin: 0; font-family: Roboto, -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .themes { display: flex; flex-wrap: wrap; }
+  .theme { flex: 1 1 400px; padding: 20px 16px 28px; }
+  .light {
+    --primary-background-color: #fafafa; --secondary-background-color: #ececec;
+    --card-background-color: #ffffff; --primary-text-color: #212121;
+    background: var(--primary-background-color); color: var(--primary-text-color);
+  }
+  .dark {
+    --primary-background-color: #111111; --secondary-background-color: #262626;
+    --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1;
+    background: var(--primary-background-color); color: var(--primary-text-color);
+  }
+  .col { max-width: 390px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  h2 { font: 600 12px/1 inherit; letter-spacing: .1em; text-transform: uppercase; opacity: .5; margin: 0 0 2px 6px; }
+  .label { font-size: 11px; opacity: .5; margin: 6px 0 -8px 10px; }
+</style>
+</head>
+<body>
+<div class="themes">
+  <section class="theme light"><div class="col" id="light"><h2>Light theme</h2></div></section>
+  <section class="theme dark"><div class="col" id="dark"><h2>Dark theme</h2></div></section>
+</div>
+<script src="../dist/ioniq5-card.js"></script>
+<script>window.CARD_CONFIG = { image: "../examples/ioniq5.webp", car_position: "left", headlight_position: "95.3% 50.9% 5%", taillight_position: "4.3% 41.4%", charge_port_position: "8.4% 43.1%" };</script>
+<script>
+  const P = 'ioniq_5';
+  const KEYS = {
+    'sensor:ev_battery_percentage': ['ev_battery_level', '%'],
+    'sensor:ev_driving_range': ['ev_range', 'mi'],
+    'binary_sensor:ev_battery_is_charging': ['ev_battery_charge'],
+    'binary_sensor:ev_battery_is_plugged_in': ['ev_battery_plug'],
+    'sensor:ev_estimated_current_charge_duration': ['estimated_charge_duration', 'min'],
+    'sensor:ev_charging_power': ['ev_charging_power', 'kW'],
+    'number:ev_charge_limits_ac': ['ac_charging_limit', '%'],
+    'number:ev_charge_limits_dc': ['dc_charging_limit', '%'],
+    'lock:door_lock': ['door_lock'],
+    'binary_sensor:air_control_is_on': ['air_conditioner'],
+    'sensor:air_temperature': ['set_temperature', '°F'],
+    'binary_sensor:engine_is_running': ['engine'],
+    'sensor:car_battery_percentage': ['car_battery_level', '%'],
+    'sensor:outside_temperature': ['outside_temperature', '°F'],
+    'sensor:odometer': ['odometer', 'mi'],
+    'sensor:ev_battery_soh_percentage': ['ev_battery_state_of_health', '%'],
+    'binary_sensor:tire_pressure_all_warning_is_on': ['tire_pressure_all'],
+    'binary_sensor:trunk_is_open': ['trunk'],
+    'device_tracker:location': ['location'],
+    'sensor:last_updated_at': ['last_updated_at'],
+  };
+  function mockHass(v, dark) {
+    const states = {}, entities = {};
+    for (const [k, [suffix, unit]] of Object.entries(KEYS)) {
+      const [dom, tk] = k.split(':');
+      const id = `${dom}.${P}_${suffix}`;
+      entities[id] = { entity_id: id, platform: 'kia_uvo', device_id: 'dev1', translation_key: tk };
+      const val = v[tk];
+      states[id] = { entity_id: id, state: val === undefined ? 'unavailable' : String(val),
+        attributes: unit ? { unit_of_measurement: unit } : {} };
+    }
+    return {
+      states, entities, devices: { dev1: { name: 'IONIQ 5', name_by_user: null } },
+      locale: { language: 'en-US' }, language: 'en', themes: { darkMode: !!dark },
+      callService: () => Promise.resolve(),
+    };
+  }
+  const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+  const base = {
+    ev_battery_is_charging: 'off', ev_battery_is_plugged_in: 'off', ev_charge_limits_ac: 80, ev_charge_limits_dc: 90,
+    door_lock: 'locked', air_control_is_on: 'off', engine_is_running: 'off', car_battery_percentage: 84,
+    outside_temperature: 38, odometer: 12480, ev_battery_soh_percentage: 100, tire_pressure_all_warning_is_on: 'off',
+    trunk_is_open: 'off', location: 'home', last_updated_at: ago(6), air_temperature: 72,
+  };
+  const scenarios = [
+    ['Charging', { ...base, ev_battery_percentage: 64, ev_driving_range: 168, ev_battery_is_charging: 'on',
+      ev_battery_is_plugged_in: 'on', ev_estimated_current_charge_duration: 85, ev_charging_power: 7.2 }],
+    ['Parked, free Bluelink (sparse data)', { ev_battery_percentage: 78, ev_driving_range: 221, ev_battery_is_charging: 'off',
+      ev_battery_is_plugged_in: 'off', door_lock: 'locked', odometer: 12480, last_updated_at: ago(185), location: 'not_home' }],
+    ['Low, with alerts', { ...base, ev_battery_percentage: 14, ev_driving_range: 38, door_lock: 'unlocked',
+      car_battery_percentage: 52, trunk_is_open: 'on', tire_pressure_all_warning_is_on: 'on', location: 'not_home',
+      last_updated_at: ago(900) }],
+    ['Climate on, plugged in', { ...base, ev_battery_percentage: 80, ev_driving_range: 247, ev_battery_is_plugged_in: 'on',
+      air_control_is_on: 'on' }],
+  ];
+  for (const col of ['light', 'dark']) {
+    const host = document.getElementById(col);
+    for (const [label, v] of scenarios) {
+      const l = document.createElement('div'); l.className = 'label'; l.textContent = label; host.appendChild(l);
+      const card = document.createElement('ioniq5-card');
+      card.setConfig(window.CARD_CONFIG || {});
+      host.appendChild(card);
+      card.hass = mockHass(v, col === 'dark');
+    }
+  }
+</script>
+</body>
+</html>
