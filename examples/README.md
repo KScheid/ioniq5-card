@@ -1,6 +1,7 @@
 # Example image
 
-`ioniq5.webp` is a transparent side-view illustration, facing right. Matching config:
+`ioniq5.webp` is a transparent side-view illustration, facing right. It's also built into the card:
+`image: ioniq5` uses it, and `paint:` recolors it. To use this file directly instead:
 
 ```yaml
 image: /local/ioniq5.webp

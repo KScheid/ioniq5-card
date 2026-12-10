@@ -128,18 +128,27 @@
     ['US Hyundai (ha_kia_hyundai), parked', usBase],
     ['US Hyundai, climate running', { ...usBase, hvac: 'on' }],
   ];
+  /* The built-in, paintable Ioniq 5 picture */
+  const paintScenarios = [
+    ['image: ioniq5 (unpainted)', { image: 'ioniq5' }],
+    ['paint: digital_teal', { paint: 'digital_teal' }],
+    ['paint: gravity_gold (matte), car on the left', { paint: 'gravity_gold', car_position: 'left' }],
+    ['paint: phantom_black', { paint: 'phantom_black' }],
+    ['paint: "#3fa9f5" (custom hex)', { paint: '#3fa9f5' }],
+  ];
 
   for (const col of ['light', 'dark']) {
     const host = document.getElementById(col);
-    const add = (label, hass) => {
+    const add = (label, hass, extra) => {
       const l = document.createElement('div'); l.className = 'label'; l.textContent = label; host.appendChild(l);
       const card = document.createElement('ioniq5-card');
-      card.setConfig(window.CARD_CONFIG || {});
+      card.setConfig({ ...(window.CARD_CONFIG || {}), ...(extra || {}) });
       host.appendChild(card);
       card.hass = hass;
     };
     for (const [label, v] of scenarios) add(label, mockHass(v, col === 'dark'));
     for (const [label, v] of usScenarios) add(label, mockUsHass(v, col === 'dark'));
+    for (const [label, extra] of paintScenarios) add(label, mockUsHass({ ...usBase, plugged_in: 'on' }, col === 'dark'), extra);
   }
 </script>
 </body>

@@ -10,7 +10,7 @@
  * account does not expose is simply hidden.
  */
 
-const IONIQ5_CARD_VERSION = '1.2.0';
+const IONIQ5_CARD_VERSION = '1.3.0';
 
 const ICONS = __ICONS__;
 
@@ -69,6 +69,100 @@ const SLOTS = {
   api_action:      ['sensor', null, null, 'api_action_in_progress'],
 };
 
+/* Built-in Ioniq 5 picture and its paint map: R = paint shading, G = how much of the pixel is paint */
+const IONIQ5_IMG = __IONIQ5_IMG__;
+const IONIQ5_PAINT = __IONIQ5_PAINT__;
+const IONIQ5_LAMPS = { head: '95.3% 50.9% 5%', tail: '4.3% 41.4%', port: '8.4% 43.1%' };
+
+/*
+ * Factory Ioniq 5 paints (US, 2022–2027, including Ioniq 5 N): [name, approximate hex, matte].
+ * The hex values are eyeballed approximations, not official paint codes.
+ */
+const PAINTS = {
+  atlas_white:       ['Atlas White', '#f1f2f0'],
+  cyber_gray:        ['Cyber Gray Metallic', '#6e7377'],
+  phantom_black:     ['Phantom Black Pearl', '#1c1d20'],
+  abyss_black:       ['Abyss Black Pearl', '#1a1c22'],
+  shooting_star:     ['Shooting Star (matte gray)', '#7f8486', true],
+  lucid_blue:        ['Lucid Blue Pearl', '#a9c0cf'],
+  digital_teal:      ['Digital Teal Pearl', '#4e6b69'],
+  gravity_gold:      ['Gravity Gold Matte', '#8a7f5c', true],
+  mystic_olive:      ['Mystic Olive Green', '#5f6650'],
+  ecotronic_gray:    ['Ecotronic Gray Matte', '#7d8389', true],
+  ultimate_red:      ['Ultimate Red Metallic', '#8e1c22'],
+  cosmic_blue:       ['Cosmic Blue', '#2d3e5c'],
+  sage_silver:       ['Sage Silver Matte', '#a2a89e', true],
+  performance_blue:  ['Performance Blue Matte (N)', '#4d7fb5', true],
+  soultronic_orange: ['Soultronic Orange (N)', '#d9612b'],
+};
+
+/* A preset key or name ("Gravity Gold Matte", "gravity_gold") or a hex colour → { hex, matte } */
+function paintSpec(v) {
+  if (!v) return null;
+  const raw = String(v).trim();
+  const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+    .replace(/_(matte|pearl|metallic|n)$/, '').replace(/_(matte|pearl|metallic)$/, '');
+  if (PAINTS[key]) return { hex: PAINTS[key][1], matte: !!PAINTS[key][2] };
+  const m = raw.match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i);
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
+  return { hex: `#${h.toLowerCase()}`, matte: false };
+}
+
+const loadImg = (src) => new Promise((res, rej) => {
+  const i = new Image();
+  i.onload = () => res(i);
+  i.onerror = rej;
+  i.src = src;
+});
+let paintSources = null;
+const paintCache = new Map();
+
+/* Repaint the built-in picture. Returns a promise of an image URL; cached per colour. */
+function paintedIoniq5(spec) {
+  const key = spec.hex + (spec.matte ? 'm' : '');
+  if (paintCache.has(key)) return paintCache.get(key);
+  if (!paintSources) {
+    paintSources = Promise.all([loadImg(IONIQ5_IMG), loadImg(IONIQ5_PAINT)]).then(([base, map]) => {
+      const w = base.naturalWidth, h = base.naturalHeight;
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(base, 0, 0);
+      const px = ctx.getImageData(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(map, 0, 0);
+      return { w, h, px, map: ctx.getImageData(0, 0, w, h).data };
+    });
+  }
+  const job = paintSources.then(({ w, h, px, map }) => {
+    const out = new ImageData(new Uint8ClampedArray(px.data), w, h);
+    const d = out.data;
+    const t = [1, 3, 5].map((i) => parseInt(spec.hex.substr(i, 2), 16) / 255);
+    const tl = 0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2];
+    const BASE = 0.8;                       // brightness of a plain door panel in the source picture
+    const hi = spec.matte ? 0.5 : 0.95;     // matte paint gets softer highlights
+    for (let i = 0; i < d.length; i += 4) {
+      const m = map[i + 1] / 255;
+      if (!m) continue;
+      const s = map[i] / 255 - BASE;
+      for (let c = 0; c < 3; c++) {
+        // shadows darken the colour (plus a little, so dark paints keep their shape);
+        // highlights lift it toward white
+        const v = s < 0 ? t[c] * (1 + s / BASE * 1.1) + s * 0.25 * (1 - tl) : t[c] + (1 - t[c]) * (s / (1 - BASE)) * hi;
+        d[i + c] = d[i + c] * (1 - m) + Math.min(1, Math.max(0, v)) * 255 * m;
+      }
+    }
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').putImageData(out, 0, 0);
+    return cv.toDataURL('image/webp', 0.92);  // browsers without WebP encoding return PNG
+  });
+  job.catch(() => paintCache.delete(key));
+  paintCache.set(key, job);
+  return job;
+}
+
 /* How long the "Tap to start" confirmation waits, and how long we show "Starting…" at most */
 const CONFIRM_MS = 4000;
 const PENDING_MS = 120000;
@@ -81,7 +175,7 @@ const OPENINGS = {
 
 const DEFAULT_CHIPS = ['alerts', 'remote', 'lock', 'climate', 'aux_battery', 'location', 'outside_temp', 'odometer', 'soh', 'updated'];
 
-/* An original, stylised crossover — swap in a photo of your own car with `image:` */
+/* An original, stylised crossover — or use `image: ioniq5` (paintable) or a picture of your own */
 const CAR_SVG = `
 <svg viewBox="0 20 400 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
@@ -547,7 +641,8 @@ class Ioniq5Card extends HTMLElement {
     const labels = {
       device: 'Vehicle',
       name: 'Name',
-      image: 'Car image (e.g. /local/ioniq5.png)',
+      image: 'Car image (pick one, or type an image URL)',
+      paint: 'Paint color (Ioniq 5 picture; pick one or type a hex like #3fa9f5)',
       accent_color: 'Accent color',
       aux_battery_warning: 'Warn when 12V battery is below',
       chips: 'Chips (comma separated)',
@@ -559,7 +654,11 @@ class Ioniq5Card extends HTMLElement {
       schema: [
         { name: 'device', selector: { device: { filter: PLATFORMS.map((integration) => ({ integration })) } } },
         { name: 'name', selector: { text: {} } },
-        { name: 'image', selector: { text: {} } },
+        { name: 'image', selector: { select: { mode: 'dropdown', custom_value: true, options: [
+          { value: 'drawing', label: 'Simple drawing' },
+          { value: 'ioniq5', label: 'Ioniq 5 (paintable)' }] } } },
+        { name: 'paint', selector: { select: { mode: 'dropdown', custom_value: true,
+          options: Object.entries(PAINTS).map(([value, [label]]) => ({ value, label })) } } },
         { name: 'accent_color', selector: { text: {} } },
         { name: 'lights', selector: { select: { mode: 'dropdown', options: [
           { value: 'auto', label: 'On in dark mode' }, { value: 'on', label: 'Always on' }, { value: 'off', label: 'Off' }] } } },
@@ -701,7 +800,18 @@ class Ioniq5Card extends HTMLElement {
   /* ---------- DOM ---------- */
 
   _build() {
-    const c = this._config;
+    const cfg = this._config;
+    // `image`: 'drawing' (default), 'ioniq5' (built-in, paintable) or a URL. Setting only `paint` picks 'ioniq5'.
+    // A link to the repo's own ioniq5.webp is the same picture, so it's paintable too.
+    const builtIn = cfg.image === 'ioniq5' || (!cfg.image && !!cfg.paint) ||
+      (!!cfg.paint && /(^|\/)ioniq5\.webp(\?.*)?$/i.test(String(cfg.image || '')));
+    const url = builtIn ? IONIQ5_IMG : (cfg.image && cfg.image !== 'drawing' ? cfg.image : null);
+    const c = !builtIn ? { ...cfg, image: url } : {
+      ...cfg, image: url,
+      headlight_position: cfg.headlight_position || IONIQ5_LAMPS.head,
+      taillight_position: cfg.taillight_position || IONIQ5_LAMPS.tail,
+      charge_port_position: cfg.charge_port_position || IONIQ5_LAMPS.port,
+    };
     const img = c.image
       ? `<img src="${esc(c.image)}" alt="" draggable="false">`
       : CAR_SVG;
@@ -761,6 +871,17 @@ class Ioniq5Card extends HTMLElement {
     };
     if (c.accent_color) this.style.setProperty('--ev-accent', c.accent_color);
     else this.style.removeProperty('--ev-accent');
+
+    const spec = builtIn && paintSpec(cfg.paint);
+    if (spec) {
+      const el = $('.car-box img');
+      el.style.opacity = '0';  // avoid a flash of the white car while the paint is applied
+      const token = this._paintToken = {};
+      paintedIoniq5(spec)
+        .then((src) => { if (this._paintToken === token) el.src = src; })
+        .catch(() => {})
+        .finally(() => { el.style.transition = 'opacity .25s ease, filter 1s ease'; el.style.opacity = ''; });
+    }
 
     this.shadowRoot.addEventListener('click', (ev) => {
       const t = ev.composedPath().find((n) => n.dataset && n.dataset.act);
