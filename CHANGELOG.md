@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+- Painted colors are richer: the brighter upper panels stay closer to the chosen color, and dark mode dims a painted car less.
+- The charge-port light is smaller and softer, with a thinner charging ring. `charge_port_position: none` turns it off.
+
 ## 1.3.0
 - Built-in, paintable Ioniq 5 picture (`image: ioniq5`), with its lamp and charge-port positions preset.
 - New `paint` option: factory Ioniq 5 color presets (2022–2027, including N), or any hex color. Matte presets get softer highlights.
