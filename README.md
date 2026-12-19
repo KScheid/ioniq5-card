@@ -61,7 +61,7 @@ HACS adds the dashboard resource for you.
 
 1. Copy `dist/ioniq5-card.js` to `/config/www/ioniq5-card.js`.
 2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**, enter
-   `/local/ioniq5-card.js?v=1.3.0` and choose **JavaScript module**.
+   `/local/ioniq5-card.js?v=1.3.1` and choose **JavaScript module**.
 3. Hard-refresh the browser.
 
 ### Car image and paint color
@@ -129,7 +129,7 @@ Every option is optional.
 | `car_position` | `right` | `left` puts the car on the left and the text on the right |
 | `headlight_position` | set for both built-in pictures | `x% y% [width%]` on the image; separate several lamps with commas |
 | `taillight_position` | set for both built-in pictures | `x% y% [width%]` |
-| `charge_port_position` | set for both built-in pictures | `x% y%`; glows when plugged in and pulses while charging |
+| `charge_port_position` | set for both built-in pictures | `x% y%`; a small light on the charge-port door that glows when plugged in and pulses while charging. `none` turns it off |
 | `lights` | `auto` | `auto` (follows dark mode), `on` or `off` |
 | `accent_color` | `#e8964a` | Battery fill, charging glow, status dot, active buttons |
 | `chips` | all, in the order below | Which status buttons to show, and in what order |

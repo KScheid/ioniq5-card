@@ -10,7 +10,7 @@
  * account does not expose is simply hidden.
  */
 
-const IONIQ5_CARD_VERSION = '1.3.0';
+const IONIQ5_CARD_VERSION = '1.3.1';
 
 const ICONS = __ICONS__;
 
@@ -140,8 +140,8 @@ function paintedIoniq5(spec) {
     const d = out.data;
     const t = [1, 3, 5].map((i) => parseInt(spec.hex.substr(i, 2), 16) / 255);
     const tl = 0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2];
-    const BASE = 0.8;                       // brightness of a plain door panel in the source picture
-    const hi = spec.matte ? 0.5 : 0.95;     // matte paint gets softer highlights
+    const BASE = 0.82;                      // typical paint brightness in the source picture
+    const hi = spec.matte ? 0.35 : 0.6;     // how far real highlights go toward white; less on matte
     for (let i = 0; i < d.length; i += 4) {
       const m = map[i + 1] / 255;
       if (!m) continue;
@@ -149,7 +149,8 @@ function paintedIoniq5(spec) {
       for (let c = 0; c < 3; c++) {
         // shadows darken the colour (plus a little, so dark paints keep their shape);
         // highlights lift it toward white
-        const v = s < 0 ? t[c] * (1 + s / BASE * 1.1) + s * 0.25 * (1 - tl) : t[c] + (1 - t[c]) * (s / (1 - BASE)) * hi;
+        // (the curve keeps the brighter upper panels close to the chosen colour; only real highlights whiten)
+        const v = s < 0 ? t[c] * (1 + s / BASE * 1.1) + s * 0.25 * (1 - tl) : t[c] + (1 - t[c]) * Math.pow(s / (1 - BASE), 1.6) * hi;
         d[i + c] = d[i + c] * (1 - m) + Math.min(1, Math.max(0, v)) * 255 * m;
       }
     }
@@ -423,17 +424,19 @@ const STYLES = css`
   }
   .plugged .glow { opacity: .35; }
   .state-charging .glow { opacity: .8; animation: breathe 3.2s ease-in-out infinite; }
+  /* a small, soft light on the charge-port door */
   .port {
     position: absolute;
-    width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    width: 6px; height: 6px; margin: -3px 0 0 -3px;
     border-radius: 50%;
-    background: var(--ev-accent);
-    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--ev-accent) 70%, transparent);
+    background: radial-gradient(circle, color-mix(in srgb, var(--ev-accent) 60%, #fff) 0%, var(--ev-accent) 55%, transparent 100%);
+    box-shadow: 0 0 6px 1px color-mix(in srgb, var(--ev-accent) 45%, transparent);
     opacity: 0; transform: scale(.4);
     transition: opacity .6s ease, transform .6s ease;
     pointer-events: none;
   }
-  .plugged .port { opacity: 1; transform: scale(1); }
+  .plugged .port { opacity: .75; transform: scale(1); }
+  .state-charging .port { opacity: .95; }
   .car-box svg { overflow: visible; }
   .lamp { opacity: 0; transition: opacity .6s ease; }
   .lamp-dot {
@@ -467,11 +470,13 @@ const STYLES = css`
   }
   .car-box img { transition: filter 1s ease; }
   .dark .car-box img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .25)) brightness(.84); }
+  /* a painted car is rarely glaring white, so dim it less or the colour turns muddy */
+  .dark .car-box.painted img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .25)) brightness(.95); }
   .dark .lamp { opacity: 1; animation: lamp-on 1.1s ease-out both; }
   .dark .lamp-tail, .dark .lamp-dot.tail { animation-delay: .25s; }
   .state-charging .port::after {
-    content: ''; position: absolute; inset: -6px; border-radius: 50%;
-    border: 2px solid var(--ev-accent);
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--ev-accent) 70%, transparent);
     animation: ping 1.8s cubic-bezier(0, 0, .2, 1) infinite;
   }
 
@@ -875,6 +880,7 @@ class Ioniq5Card extends HTMLElement {
     const spec = builtIn && paintSpec(cfg.paint);
     if (spec) {
       const el = $('.car-box img');
+      $('.car-box').classList.add('painted');
       el.style.opacity = '0';  // avoid a flash of the white car while the paint is applied
       const token = this._paintToken = {};
       paintedIoniq5(spec)
